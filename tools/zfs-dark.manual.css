@@ -537,3 +537,8 @@ html.zfs-theme-dark .listing-ct > tbody.open > tr.listing-ct-panel > td,
 html.zfs-theme-dark .listing-ct > tbody.open .listing-ct-body {
     background-color: var(--zfs-dark-surface-alt);
 }
+
+/* Drive temperatures */
+html.zfs-theme-dark .zfs-disk-temp-warning { color: var(--zfs-dark-warning); }
+html.zfs-theme-dark .zfs-disk-temp-danger { color: var(--zfs-dark-danger-text); }
+html.zfs-theme-dark .zfs-disk-temp-muted { color: var(--zfs-dark-text-subtle); }

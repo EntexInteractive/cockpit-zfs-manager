@@ -10096,6 +10096,7 @@ function FnStatusGet(pool = { name, id }) {
                         };
 
                         FnStatusGetCommand({ name: pool.name, id: pool.id, autotrim: pool.autotrim, boot: pool.boot, feature: { allocation_classes: pool.feature.allocation_classes, device_removal: pool.feature.device_removal, resilver_defer: pool.feature.resilver_defer }, guid: pool.guid, readonly: pool.readonly, root: pool.root, upgrade: pool.upgrade, version: pool.version }, { lsblk: disks.lsblkjson }, { data: data, message: message });
+                        FnStatusDiskTemperaturesGet({ id: pool.id });
                     }
 
                     FnConsole.log[1]("Status, Get: Success, Pool: " + pool.name);
@@ -10292,8 +10293,9 @@ function FnStatusGetCommand(pool = { name, id, autotrim: false, boot: false, fea
             <td><strong>Read</strong></td>
             <td><strong>Write</strong></td>
             <td><strong>Checksum</strong></td>
-            <td colspan="3"><strong>Message</strong></td>
+            <td colspan="2"><strong>Message</strong></td>
             <td colspan="3"><strong>Product</strong></td>
+            <td><strong>Temp</strong></td>
             <td class="listing-ct-spinner"></td>
             <td class="listing-ct-actionsmenu"></td>
         </tr>
@@ -10474,7 +10476,7 @@ function FnStatusGetCommand(pool = { name, id, autotrim: false, boot: false, fea
             { pattern: /\) /g, replacement: " " }
         ];
 
-        pool.status.config.output += `<td class="config-level-` + pool.status.config.tier.level + `-sub` + (pool.status.config.tier.virtualdevice ? `-hidden` : ``) + `" colspan="3"><span class="table-ct-head">Message:</span>` + pool.status.config.replacement.messages.reduce((m, r) => m.replace(r.pattern, r.replacement), pool.status.disks.disk.messages) + `</td>`; //Message
+        pool.status.config.output += `<td class="config-level-` + pool.status.config.tier.level + `-sub` + (pool.status.config.tier.virtualdevice ? `-hidden` : ``) + `" colspan="2"><span class="table-ct-head">Message:</span>` + pool.status.config.replacement.messages.reduce((m, r) => m.replace(r.pattern, r.replacement), pool.status.disks.disk.messages) + `</td>`; //Message
 
         if (pool.status.config.disk) {
             if (/trimmed, started|trimmed started/i.test(pool.status.disks.disk.messages)) {
@@ -10513,6 +10515,9 @@ function FnStatusGetCommand(pool = { name, id, autotrim: false, boot: false, fea
         }
 
         pool.status.config.output += `</td>`;
+
+        //Temperature: filled in by FnStatusDiskTemperaturesGet after the table is rendered
+        pool.status.config.output += `<td class="config-level-` + pool.status.config.tier.level + `-sub` + (pool.status.config.tier.virtualdevice ? `-hidden` : ``) + `"><span class="table-ct-head">Temp:</span>` + (pool.status.config.disk && /^\/dev\/[a-z0-9]+$/.test(pool.status.disks.disk.upath) ? `<span class="zfs-disk-temp" data-upath="` + FnEscapeHtml(pool.status.disks.disk.upath) + `"></span>` : ``) + `</td>`;
 
         //Actions Menu
         pool.status.config.actionsmenu = {
@@ -10849,6 +10854,107 @@ function FnStatusGetCommand(pool = { name, id, autotrim: false, boot: false, fea
 
     FnStoragePoolSpinnerHide({ name: pool.name, id: pool.id });
     FnCockpitElementsUpdate();
+}
+
+//Drive temperatures for the status tab. smartctl is asked with "-n standby" so sleeping drives are not
+//woken up; without smartmontools, the kernel's own sensors are used (NVMe, or SATA with the drivetemp module).
+function FnStatusDiskTemperaturesGet(pool = { id }) {
+    let cells = $("#tbody-storagepool-status-config-" + pool.id + " .zfs-disk-temp[data-upath]");
+    let devices = [...new Set(cells.map(function () { return $(this).attr("data-upath"); }).get())];
+
+    devices.filter(device => /^\/dev\/[a-z0-9]+$/.test(device)).forEach(device => {
+        FnDiskTemperatureGet(device)
+            .then(function (temperature) {
+                $("#tbody-storagepool-status-config-" + pool.id + " .zfs-disk-temp").filter(function () {
+                    return $(this).attr("data-upath") == device;
+                }).each(function () {
+                    FnDiskTemperatureDisplay($(this), device, temperature);
+                });
+            });
+    });
+}
+
+//Resolves { celsius: number } , { standby: true } or { unavailable: true, reason }; never rejects
+function FnDiskTemperatureGet(device) {
+    let result = cockpit.defer();
+
+    FnSpawnTransform(["/usr/sbin/smartctl", "-n", "standby", "-A", "-j", device], { err: "ignore", superuser: "try" }, function (data) {
+        let json = null;
+
+        try {
+            json = JSON.parse(data);
+        } catch (error) {
+            json = null;
+        }
+
+        if (json && json.temperature && typeof json.temperature.current == "number") {
+            return { celsius: json.temperature.current };
+        }
+        if (/standby|sleep/i.test(data)) {
+            return { standby: true };
+        }
+
+        return null;
+    }, true)
+        .then(function (temperature) {
+            if (temperature) {
+                result.resolve(temperature);
+            } else {
+                FnDiskTemperatureSysfsGet(device).then(value => result.resolve(value));
+            }
+        }, function () {
+            //smartctl is not installed or could not run
+            FnDiskTemperatureSysfsGet(device).then(value => result.resolve(value.unavailable ? { unavailable: true, reason: "smartctl" } : value));
+        });
+
+    return result.promise;
+}
+
+function FnDiskTemperatureSysfsGet(device) {
+    let result = cockpit.defer();
+    let name = device.replace(/^\/dev\//, "");
+
+    FnSpawnTransform(["/usr/bin/find", "-L", "/sys/block/" + name + "/device/", "-maxdepth", "3", "-name", "temp1_input", "-path", "*hwmon*"], { err: "ignore" }, data => data.split("\n").filter(Boolean)[0] || "", true)
+        .then(function (path) {
+            if (!path) {
+                result.resolve({ unavailable: true });
+                return;
+            }
+
+            cockpit.file(path).read()
+                .then(function (content) {
+                    let millidegrees = parseInt(content, 10);
+
+                    result.resolve(isNaN(millidegrees) ? { unavailable: true } : { celsius: Math.round(millidegrees / 1000) });
+                }, function () {
+                    result.resolve({ unavailable: true });
+                });
+        }, function () {
+            result.resolve({ unavailable: true });
+        });
+
+    return result.promise;
+}
+
+function FnDiskTemperatureDisplay(element, device, temperature) {
+    let nvme = /^\/dev\/nvme/.test(device);
+    let limits = nvme ? { warning: 70, danger: 80 } : { warning: 50, danger: 60 };
+
+    element.removeClass("zfs-disk-temp-warning zfs-disk-temp-danger zfs-disk-temp-muted").removeAttr("title");
+
+    if (temperature.celsius !== undefined) {
+        element.text(temperature.celsius + " \u00B0C");
+
+        if (temperature.celsius >= limits.danger) {
+            element.addClass("zfs-disk-temp-danger").attr("title", "Too hot: " + limits.danger + " \u00B0C or more");
+        } else if (temperature.celsius >= limits.warning) {
+            element.addClass("zfs-disk-temp-warning").attr("title", "Running warm: " + limits.warning + " \u00B0C or more");
+        }
+    } else if (temperature.standby) {
+        element.text("Standby").addClass("zfs-disk-temp-muted").attr("title", "Drive is spun down; it is not woken up to read the temperature");
+    } else {
+        element.text("\u2014").addClass("zfs-disk-temp-muted").attr("title", temperature.reason == "smartctl" ? "Install smartmontools to show drive temperatures" : "This drive does not report a temperature");
+    }
 }
 
 function FnStatusGetFail(pool = { name, id, status: { empty: true } }) {

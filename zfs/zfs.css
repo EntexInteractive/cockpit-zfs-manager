@@ -7223,3 +7223,22 @@ h6.modal-title {
     justify-content: center;
     align-items: center;
 }
+/* Drive temperatures on the status tab */
+.zfs-disk-temp {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.zfs-disk-temp-warning {
+    color: #795600;
+    font-weight: 500;
+}
+
+.zfs-disk-temp-danger {
+    color: #c9190b;
+    font-weight: 500;
+}
+
+.zfs-disk-temp-muted {
+    color: #6a6e73;
+}

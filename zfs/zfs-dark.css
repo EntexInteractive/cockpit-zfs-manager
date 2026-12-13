@@ -1070,6 +1070,18 @@ html.zfs-theme-dark .modal-title a {
     color: #e6e6e6;
 }
 
+html.zfs-theme-dark .zfs-disk-temp-warning {
+    color: #ffcc17;
+}
+
+html.zfs-theme-dark .zfs-disk-temp-danger {
+    color: #f89b78;
+}
+
+html.zfs-theme-dark .zfs-disk-temp-muted {
+    color: #b8b8b8;
+}
+
 /* ---- Hand-tuned overrides: PatternFly 6 dark surfaces, controls and states ---- */
 
 html.zfs-theme-dark {
@@ -1609,3 +1621,8 @@ html.zfs-theme-dark .listing-ct > tbody.open > tr.listing-ct-panel > td,
 html.zfs-theme-dark .listing-ct > tbody.open .listing-ct-body {
     background-color: var(--zfs-dark-surface-alt);
 }
+
+/* Drive temperatures */
+html.zfs-theme-dark .zfs-disk-temp-warning { color: var(--zfs-dark-warning); }
+html.zfs-theme-dark .zfs-disk-temp-danger { color: var(--zfs-dark-danger-text); }
+html.zfs-theme-dark .zfs-disk-temp-muted { color: var(--zfs-dark-text-subtle); }
