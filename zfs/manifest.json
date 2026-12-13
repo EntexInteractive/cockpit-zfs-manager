@@ -66,5 +66,5 @@
       ]
     }
   },
-  "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; connect-src 'self' https://api.github.com/repos/45drives/cockpit-zfs-manager/releases"
+  "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; connect-src 'self' https://api.github.com/repos/EntexInteractive/cockpit-zfs-manager/releases"
 }

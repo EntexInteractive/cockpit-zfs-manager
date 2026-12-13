@@ -1003,12 +1003,12 @@ function FnConfigurationLegacyRelocate(legacy = { path }) {
 function FnUpdatesCheck(display = { alert: true }) {
     FnConsole.log[2]("Cockpit ZFS Manager, Updates, Check: In Progress");
 
-    $.ajax({ url: "https://api.github.com/repos/45drives/cockpit-zfs-manager/releases", dataType: "json", cache: false })
+    $.ajax({ url: "https://api.github.com/repos/EntexInteractive/cockpit-zfs-manager/releases", dataType: "json", cache: false })
         .done(function (data) {
             if (Array.isArray(data) && data[0] && typeof data[0].name == "string" && data[0].name) {
                 if (FnUpdatesVersionCompare({ installed: zfsmanager.vendorversion, latest: data[0].name }) < 0) {
                     //Release data comes from the network: only link to this project's GitHub pages and escape the text
-                    let url = (typeof data[0].html_url == "string" && /^https:\/\/github\.com\/45drives\/cockpit-zfs-manager\//.test(data[0].html_url)) ? data[0].html_url : "https://github.com/45drives/cockpit-zfs-manager/releases";
+                    let url = (typeof data[0].html_url == "string" && /^https:\/\/github\.com\/EntexInteractive\/cockpit-zfs-manager\//.test(data[0].html_url)) ? data[0].html_url : "https://github.com/EntexInteractive/cockpit-zfs-manager/releases";
                     let link = `<a href="` + FnEscapeHtml(url) + `" target="_blank" rel="noopener noreferrer">` + FnEscapeHtml(data[0].name) + ` ` + (data[0].prerelease === true ? `(Pre-release)` : `(Release)`) + `</a>`;
 
                     setTimeout(function () {
@@ -13508,8 +13508,9 @@ function FnModalAbout() {
                         <div class="modal-ct-bodytext-1">Cockpit ZFS Manager is an interactive ZFS on Linux admin package for Cockpit.</div>
                         ` + FnDisplayInlineAlert({ status: "info", title: "A new version of Cockpit ZFS Manager is now available", description: `<span id="span-about-update-version"></span>`, html: true }, { name: "about-update", id: null, hidden: true }) + `
                         <div><span>Version:</span> <span>` + zfsmanager.vendorversion + `</span></div>
-                        <div>Copyright &copy; 2019-2020 OPTIMANS Pty Ltd. 2020-2021 45Drives</div>
-                        <div>Website: <a href="https://github.com/45drives/cockpit-zfs-manager" target="_blank">github.com/45drives/cockpit-zfs-manager</a></div>
+                        <div>Copyright &copy; 2019-2020 OPTIMANS Pty Ltd. 2020-2021 45Drives. 2026 EntexInteractive</div>
+                        <div>Website: <a href="https://github.com/EntexInteractive/cockpit-zfs-manager" target="_blank" rel="noopener noreferrer">github.com/EntexInteractive/cockpit-zfs-manager</a></div>
+                        <div>Originally created by OPTIMANS and maintained by 45Drives: <a href="https://github.com/45Drives/cockpit-zfs-manager" target="_blank" rel="noopener noreferrer">github.com/45Drives/cockpit-zfs-manager</a></div>
                         <div><span>Licensed under:</span> <a href="https://opensource.org/licenses/lgpl-3.0.html" target="_blank">GNU LGPL version 3</a></div>
                     </div>
                     <div class="modal-footer">
