@@ -1,8 +1,3 @@
-**This repo has been archived and we encourage users to check out our new cockpit-zfs module here:
-https://github.com/45Drives/cockpit-zfs**
- 
-********************************************************************************
-
 # Cockpit ZFS Manager
 
 [![GitHub Tag](https://img.shields.io/github/v/release/45drives/cockpit-zfs-manager?include_prereleases&style=flat-square&color=brightgreen)](https://github.com/45drives/cockpit-zfs-manager/releases)
@@ -10,24 +5,17 @@ https://github.com/45Drives/cockpit-zfs**
 **An interactive ZFS on Linux admin package for Cockpit.**
 ## Requirements
 
- * Cockpit: 201+
+ * Cockpit: 330+
  * NFS (Optional)
  * Samba: 4+ (Optional)
  * ZFS: 0.8+
- 
- <details>
-  <summary>Tested Distributions</summary>
-  
-  * Ubuntu 20.04 LTS
-  
-</details>
 
 ## Installation
 
 Copy zfs folder to cockpit
 
 ```bash
-$ git clone https://github.com/45drives/cockpit-zfs-manager.git
+$ git clone https://github.com/EntexInteractive/cockpit-zfs-manager.git
 $ sudo cp -r cockpit-zfs-manager/zfs /usr/share/cockpit
 ```
 
