@@ -1,0 +1,388 @@
+/* ---- Hand-tuned overrides: PatternFly 6 dark surfaces, controls and states ---- */
+
+html.zfs-theme-dark {
+    color-scheme: dark;
+
+    /* PatternFly 6 dark tokens (@patternfly/patternfly 6.7, tokens-dark.scss) */
+    --zfs-dark-page: #151515;          /* background secondary */
+    --zfs-dark-surface: #292929;       /* background primary */
+    --zfs-dark-surface-alt: #1f1f1f;
+    --zfs-dark-hover: #383838;         /* background primary hover / floating */
+    --zfs-dark-raised: #4d4d4d;
+    --zfs-dark-text: #ffffff;          /* text regular */
+    --zfs-dark-text-subtle: #c7c7c7;   /* text subtle */
+    --zfs-dark-text-disabled: #707070; /* text disabled */
+    --zfs-dark-link: #b9dafc;          /* link default */
+    --zfs-dark-link-hover: #e0f0ff;    /* link hover */
+    --zfs-dark-border: #4d4d4d;        /* border default */
+    --zfs-dark-border-control: #a3a3a3;
+    --zfs-dark-brand: #92c5f9;         /* brand default */
+    --zfs-dark-brand-hover: #b9dafc;
+    --zfs-dark-on-brand: #1f1f1f;
+    --zfs-dark-danger: #f0561d;
+    --zfs-dark-danger-text: #f89b78;
+    --zfs-dark-warning: #ffcc17;
+    --zfs-dark-success: #87bb62;
+
+    /* Cockpit storage variables used by zfs.css */
+    --color-ct-list-critical-bg: hsl(0, 40%, 18%);
+    --color-ct-list-critical-border: hsl(0, 45%, 32%);
+    --color-ct-list-critical-bg-hover: hsl(0, 40%, 24%);
+    --color-ct-list-critical-border-hover: hsl(0, 45%, 40%);
+    --color-ct-list-hover-bg: var(--zfs-dark-hover);
+    --color-ct-list-hover-border: var(--zfs-dark-hover);
+    --color-ct-list-selected-bg: var(--zfs-dark-hover);
+    --color-ct-list-selected-border: var(--zfs-dark-hover);
+    --pf-global--BackgroundColor--150: var(--zfs-dark-hover);
+    --color-light-gray: var(--zfs-dark-border); /* only used for borders in zfs.css */
+}
+
+html.zfs-theme-dark body {
+    background-color: var(--zfs-dark-page);
+    color: var(--zfs-dark-text);
+}
+
+/* Links */
+html.zfs-theme-dark a:not(.btn) {
+    color: var(--zfs-dark-link);
+}
+html.zfs-theme-dark a:not(.btn):hover {
+    color: var(--zfs-dark-link-hover);
+}
+
+/* Main storage pool listing: a card on the page background */
+html.zfs-theme-dark .ct-listing,
+html.zfs-theme-dark table.listing-ct,
+html.zfs-theme-dark .listing-ct > tbody,
+html.zfs-theme-dark .listing-ct-panel,
+html.zfs-theme-dark .listing-ct-body {
+    background-color: var(--zfs-dark-surface);
+    border-color: var(--zfs-dark-border);
+    color: var(--zfs-dark-text);
+}
+html.zfs-theme-dark .listing-ct-heading,
+html.zfs-theme-dark .listing-ct > thead th,
+html.zfs-theme-dark .table-ct-head {
+    color: var(--zfs-dark-text-subtle);
+}
+html.zfs-theme-dark .listing-ct > thead th,
+html.zfs-theme-dark .listing-ct td,
+html.zfs-theme-dark .listing-ct th,
+html.zfs-theme-dark .table > thead > tr > th,
+html.zfs-theme-dark .table > tbody > tr > td,
+html.zfs-theme-dark .table > tbody > tr > th {
+    border-color: var(--zfs-dark-border);
+}
+html.zfs-theme-dark .listing-ct > tbody > tr.listing-ct-item:hover > td,
+html.zfs-theme-dark .listing-ct-item:hover > td,
+html.zfs-theme-dark .table-hover > tbody > tr:hover > td {
+    background-color: var(--zfs-dark-hover);
+}
+html.zfs-theme-dark .listing-ct > tbody.open > tr.listing-ct-item > td,
+html.zfs-theme-dark .listing-ct > tbody.open {
+    background-color: var(--zfs-dark-surface);
+    border-color: var(--zfs-dark-border);
+}
+html.zfs-theme-dark .table-striped > tbody > tr:nth-of-type(odd) {
+    background-color: var(--zfs-dark-surface-alt);
+}
+
+/* Panels, wells, list groups */
+html.zfs-theme-dark .panel,
+html.zfs-theme-dark .panel-default,
+html.zfs-theme-dark .panel-body,
+html.zfs-theme-dark .list-group-item,
+html.zfs-theme-dark .well,
+html.zfs-theme-dark .dialog-list-ct {
+    background-color: var(--zfs-dark-surface);
+    border-color: var(--zfs-dark-border);
+    color: var(--zfs-dark-text);
+}
+html.zfs-theme-dark .panel-default > .panel-heading {
+    background-color: var(--zfs-dark-surface-alt);
+    border-color: var(--zfs-dark-border);
+    color: var(--zfs-dark-text);
+}
+html.zfs-theme-dark .list-group-item:hover,
+html.zfs-theme-dark .select-ct-disk-row:hover,
+html.zfs-theme-dark .select-ct-pool-row:hover {
+    background-color: var(--zfs-dark-hover);
+}
+html.zfs-theme-dark .select-ct-disk-row-id,
+html.zfs-theme-dark .select-ct-pool-row-guid,
+html.zfs-theme-dark .select-ct-pool-row-identifier,
+html.zfs-theme-dark .select-ct-pool-row-physec,
+html.zfs-theme-dark .help-block,
+html.zfs-theme-dark .text-muted {
+    color: var(--zfs-dark-text-subtle);
+}
+html.zfs-theme-dark hr {
+    border-top-color: var(--zfs-dark-border);
+}
+
+/* Tabs */
+html.zfs-theme-dark .nav-tabs {
+    border-bottom-color: var(--zfs-dark-border);
+}
+html.zfs-theme-dark .nav-tabs > li > a {
+    color: var(--zfs-dark-text-subtle);
+    background-color: transparent;
+    border-color: transparent;
+}
+html.zfs-theme-dark .nav-tabs > li > a:hover,
+html.zfs-theme-dark .nav-tabs > li > a:focus {
+    color: var(--zfs-dark-text);
+    background-color: transparent;
+    border-color: transparent;
+}
+html.zfs-theme-dark .nav-tabs > li.active > a,
+html.zfs-theme-dark .nav-tabs > li.active > a:hover,
+html.zfs-theme-dark .nav-tabs > li.active > a:focus {
+    color: var(--zfs-dark-text);
+    background-color: transparent;
+    border-color: transparent;
+    border-bottom: 3px solid var(--zfs-dark-brand);
+}
+
+/* Modals */
+html.zfs-theme-dark .modal-content {
+    background-color: var(--zfs-dark-surface);
+    border-color: var(--zfs-dark-border);
+    color: var(--zfs-dark-text);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+}
+html.zfs-theme-dark .modal-header,
+html.zfs-theme-dark .modal-footer {
+    background-color: var(--zfs-dark-surface);
+    border-color: var(--zfs-dark-border);
+}
+html.zfs-theme-dark .modal-title,
+html.zfs-theme-dark .control-label {
+    color: var(--zfs-dark-text);
+}
+html.zfs-theme-dark .modal-backdrop.in {
+    background-color: rgb(21, 21, 21);
+    opacity: 0.8;
+}
+html.zfs-theme-dark .close {
+    color: var(--zfs-dark-text);
+    text-shadow: none;
+    opacity: 0.7;
+}
+
+/* Menus (floating surfaces) */
+html.zfs-theme-dark .dropdown-menu {
+    background-color: var(--zfs-dark-hover);
+    border-color: var(--zfs-dark-border);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+html.zfs-theme-dark .dropdown-menu > li > a {
+    color: var(--zfs-dark-text);
+}
+html.zfs-theme-dark .dropdown-menu > li > a:hover,
+html.zfs-theme-dark .dropdown-menu > li > a:focus,
+html.zfs-theme-dark .dropdown-menu > .active > a,
+html.zfs-theme-dark .dropdown-menu > .active > a:hover {
+    background-color: var(--zfs-dark-raised);
+    border-color: var(--zfs-dark-raised);
+    color: var(--zfs-dark-text);
+}
+html.zfs-theme-dark .dropdown-menu > .disabled > a,
+html.zfs-theme-dark .dropdown-menu > li > a.disabled {
+    color: var(--zfs-dark-text-disabled);
+}
+html.zfs-theme-dark .dropdown-menu .divider {
+    background-color: var(--zfs-dark-border);
+}
+
+/* Form controls */
+html.zfs-theme-dark .form-control,
+html.zfs-theme-dark textarea,
+html.zfs-theme-dark select,
+html.zfs-theme-dark input[type="text"],
+html.zfs-theme-dark input[type="number"],
+html.zfs-theme-dark input[type="password"],
+html.zfs-theme-dark .pf-c-form-control {
+    background-color: var(--zfs-dark-surface-alt);
+    border-color: var(--zfs-dark-border-control);
+    color: var(--zfs-dark-text);
+    box-shadow: none;
+}
+html.zfs-theme-dark .form-control:focus,
+html.zfs-theme-dark .pf-c-form-control:focus {
+    border-color: var(--zfs-dark-brand);
+    box-shadow: 0 0 0 1px var(--zfs-dark-brand);
+}
+html.zfs-theme-dark .form-control[disabled],
+html.zfs-theme-dark .form-control[readonly],
+html.zfs-theme-dark fieldset[disabled] .form-control {
+    background-color: var(--zfs-dark-surface);
+    border-color: var(--zfs-dark-border);
+    color: var(--zfs-dark-text-subtle);
+}
+html.zfs-theme-dark .form-control::placeholder,
+html.zfs-theme-dark .pf-c-form-control::placeholder {
+    color: #8c8c8c;
+}
+html.zfs-theme-dark .has-error .form-control {
+    border-color: var(--zfs-dark-danger);
+}
+html.zfs-theme-dark .has-error .help-block,
+html.zfs-theme-dark .has-error .control-label {
+    color: var(--zfs-dark-danger-text);
+}
+/* Dropdown "selects" are buttons inside .form-control */
+html.zfs-theme-dark .bootstrap-select.form-control,
+html.zfs-theme-dark .bootstrap-select > .dropdown-toggle {
+    background-color: var(--zfs-dark-surface-alt);
+    border-color: var(--zfs-dark-border-control);
+    color: var(--zfs-dark-text);
+}
+
+/* Buttons: PatternFly 6 style */
+html.zfs-theme-dark .btn {
+    background-image: none;
+    text-shadow: none;
+}
+html.zfs-theme-dark .btn-primary {
+    background-color: var(--zfs-dark-brand);
+    border-color: var(--zfs-dark-brand);
+    color: var(--zfs-dark-on-brand);
+}
+html.zfs-theme-dark .btn-primary:hover,
+html.zfs-theme-dark .btn-primary:focus,
+html.zfs-theme-dark .btn-primary:active,
+html.zfs-theme-dark .open > .dropdown-toggle.btn-primary {
+    background-color: var(--zfs-dark-brand-hover);
+    border-color: var(--zfs-dark-brand-hover);
+    color: var(--zfs-dark-on-brand);
+}
+html.zfs-theme-dark .btn-default {
+    background-color: transparent;
+    border-color: var(--zfs-dark-brand);
+    color: var(--zfs-dark-brand);
+}
+html.zfs-theme-dark .btn-default:hover,
+html.zfs-theme-dark .btn-default:focus,
+html.zfs-theme-dark .btn-default:active,
+html.zfs-theme-dark .btn-default.active,
+html.zfs-theme-dark .open > .dropdown-toggle.btn-default {
+    background-color: var(--zfs-dark-hover);
+    border-color: var(--zfs-dark-brand-hover);
+    color: var(--zfs-dark-brand-hover);
+}
+/* Dropdown toggles inside form controls should look like inputs, not secondary buttons */
+html.zfs-theme-dark .form-control .btn-default,
+html.zfs-theme-dark .bootstrap-select .btn-default {
+    background-color: transparent;
+    border-color: transparent;
+    color: var(--zfs-dark-text);
+}
+html.zfs-theme-dark .btn-danger {
+    background-color: var(--zfs-dark-danger);
+    border-color: var(--zfs-dark-danger);
+    color: #ffffff;
+}
+html.zfs-theme-dark .btn-danger:hover,
+html.zfs-theme-dark .btn-danger:focus {
+    background-color: #b1380b;
+    border-color: #b1380b;
+}
+html.zfs-theme-dark .btn.disabled,
+html.zfs-theme-dark .btn[disabled],
+html.zfs-theme-dark fieldset[disabled] .btn {
+    background-color: var(--zfs-dark-raised);
+    border-color: var(--zfs-dark-raised);
+    color: var(--zfs-dark-text-disabled);
+    opacity: 1;
+}
+html.zfs-theme-dark .btn-link {
+    color: var(--zfs-dark-link);
+}
+html.zfs-theme-dark .caret {
+    border-top-color: currentColor;
+}
+
+/* On/off switches */
+html.zfs-theme-dark .onoff-ct .switch-toggle {
+    background-color: var(--zfs-dark-raised);
+}
+html.zfs-theme-dark .onoff-ct input:checked + .switch-toggle {
+    background-color: var(--zfs-dark-brand);
+}
+
+/* Usage bars and sliders */
+html.zfs-theme-dark .progress {
+    background-color: var(--zfs-dark-raised);
+    box-shadow: none;
+}
+html.zfs-theme-dark .progress-bar {
+    background-color: var(--zfs-dark-brand);
+}
+html.zfs-theme-dark .slider-track,
+html.zfs-theme-dark .slider-track-high {
+    background-color: var(--zfs-dark-raised);
+    background-image: none;
+}
+html.zfs-theme-dark .slider-selection {
+    background-color: var(--zfs-dark-brand);
+    background-image: none;
+}
+html.zfs-theme-dark .slider-handle {
+    background-color: var(--zfs-dark-text);
+    background-image: none;
+    border-color: var(--zfs-dark-border-control);
+}
+
+/* Spinners are drawn with borders: PF3 uses black, invisible on dark */
+html.zfs-theme-dark .spinner {
+    border-color: rgba(255, 255, 255, 0.25);
+    border-top-color: rgba(255, 255, 255, 0.85);
+}
+
+/* Tooltips */
+html.zfs-theme-dark .tooltip-inner {
+    background-color: var(--zfs-dark-hover);
+    color: var(--zfs-dark-text);
+    border: 1px solid var(--zfs-dark-border);
+}
+html.zfs-theme-dark .tooltip.top .tooltip-arrow { border-top-color: var(--zfs-dark-hover); }
+html.zfs-theme-dark .tooltip.bottom .tooltip-arrow { border-bottom-color: var(--zfs-dark-hover); }
+html.zfs-theme-dark .tooltip.left .tooltip-arrow { border-left-color: var(--zfs-dark-hover); }
+html.zfs-theme-dark .tooltip.right .tooltip-arrow { border-right-color: var(--zfs-dark-hover); }
+
+/* Alerts and toasts */
+html.zfs-theme-dark .pf-c-alert,
+html.zfs-theme-dark .toast-pf {
+    background-color: var(--zfs-dark-hover);
+    color: var(--zfs-dark-text);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+html.zfs-theme-dark .pf-c-alert__title,
+html.zfs-theme-dark .pf-c-alert__description {
+    color: var(--zfs-dark-text);
+}
+html.zfs-theme-dark .pf-c-alert.pf-m-danger .pf-c-alert__title { color: var(--zfs-dark-danger-text); }
+html.zfs-theme-dark .pf-c-alert.pf-m-warning .pf-c-alert__title { color: var(--zfs-dark-warning); }
+html.zfs-theme-dark .pf-c-alert.pf-m-success .pf-c-alert__title { color: var(--zfs-dark-success); }
+html.zfs-theme-dark .pf-c-alert.pf-m-info .pf-c-alert__title { color: var(--zfs-dark-brand); }
+html.zfs-theme-dark .alert {
+    background-color: var(--zfs-dark-hover);
+    border-color: var(--zfs-dark-border);
+    color: var(--zfs-dark-text);
+}
+
+/* Empty / requirement states */
+html.zfs-theme-dark .blank-slate-pf {
+    background-color: var(--zfs-dark-page);
+    border-color: transparent;
+    color: var(--zfs-dark-text);
+}
+
+/* Code */
+html.zfs-theme-dark code,
+html.zfs-theme-dark pre {
+    background-color: var(--zfs-dark-surface-alt);
+    border-color: var(--zfs-dark-border);
+    color: var(--zfs-dark-text);
+}
