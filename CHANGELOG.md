@@ -1,3 +1,19 @@
+## Cockpit ZFS Manager 1.4.0-1
+
+### New: OpenZFS 2.x features
+Options for newer ZFS versions are shown only when the installed ZFS and the pool's feature flags support them, so older systems see the same choices as before.
+* Logs tab for each storage pool, with three views: Command History (`zpool history`, newest first, with the user and host that ran each command), Events (`zpool events` for this pool; error reports are highlighted) and Service Log (journal of the ZFS services and ZED). Each view has a filter box and a Refresh button
+* Storage Pool Features dialog now lists every feature flag the installed ZFS reports, with a friendly name, a description and its state (Active, Enabled or Not enabled). Flags added by future ZFS versions appear automatically. Selected flags are enabled one at a time with `zpool set feature@<name>=enabled`
+* dRAID layouts (dRAID1, dRAID2, dRAID3 and dRAID2 with a distributed spare) when creating a storage pool (OpenZFS 2.1+), and when adding a virtual device to a pool with the dRAID feature enabled. The minimum disk count is checked
+* RAIDZ expansion (OpenZFS 2.3+): RAIDZ groups get an "Expand RAIDZ (Add Disk)" action when the pool's raidz_expansion feature is enabled, and expansion progress is shown on the status tab
+* ZSTD compression (zstd, zstd-1, zstd-9, zstd-19, zstd-fast) when creating or configuring a file system on a pool with zstd_compress enabled
+* BLAKE3 checksum and BLAKE3 deduplication (with or without verify) on pools with the blake3 feature enabled
+* File systems that already use ZSTD, gzip-N, BLAKE3 or other newer values now show the real value instead of "Off" or a blank
+
+### Fixed
+* Status tab header columns now line up with the Temp column
+* Comparing ZFS versions with a different number of parts (2.3 and 2.3.9) gave the wrong result
+
 ## Cockpit ZFS Manager 1.3.2-2
 
 ### New

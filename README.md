@@ -3,12 +3,15 @@
 [![GitHub Tag](https://img.shields.io/github/v/release/EntexInteractive/cockpit-zfs-manager?include_prereleases&style=flat-square&color=brightgreen)](https://github.com/EntexInteractive/cockpit-zfs-manager/releases)
 
 **An interactive ZFS on Linux admin package for Cockpit.**
+
+This fork updates the original Cockpit ZFS Manager by OPTIMANS and 45Drives for current Cockpit (PatternFly 6, dark mode) and OpenZFS 2.x: dRAID, RAIDZ expansion, ZSTD and BLAKE3, a feature flags dialog that lists every flag, drive temperatures and a per-pool Logs tab.
 ## Requirements
 
  * Cockpit: 330+
  * NFS (Optional)
  * Samba: 4+ (Optional)
- * ZFS: 0.8+
+ * ZFS: 0.8+ (OpenZFS 2.1 or newer for dRAID, 2.3 or newer for RAIDZ expansion)
+ * smartmontools (Optional, for drive temperatures)
 
 ## Installation
 

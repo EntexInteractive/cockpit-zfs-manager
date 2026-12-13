@@ -74,13 +74,14 @@ let zfsmanager = {
         name: ""
     },
     version: "0.3.4.514",
-    vendorversion: "1.3.2",
+    vendorversion: "1.4.0",
     zfs: {
         storagepool: {
             boot: "",
             root: "",
             refreshid: []
         },
+        features: {},
         warnings: {
             nvmevdev: false
         },
@@ -194,6 +195,30 @@ $(document).on("click", "#btn-alerts-requirements-zfs-refresh", function () {
 
 $(document).on("click", "#btn-storagepools-refresh", function () {
     FnStoragePoolsGet();
+});
+
+//Logs tab
+$(document).on("shown.bs.tab", "a[id^=tab-storagepool-logs-]", function () {
+    let panel = $("#panel-storagepool-logs-" + $(this).attr("data-pool-id"));
+
+    FnStoragePoolLogsLoad(panel, panel.attr("data-zfs-log-view"));
+});
+
+$(document).on("click", "[id^=panel-storagepool-logs-] [data-zfs-log]", function () {
+    let panel = $(this).closest("[id^=panel-storagepool-logs-]");
+
+    $(this).addClass("active").siblings().removeClass("active");
+    FnStoragePoolLogsLoad(panel, $(this).attr("data-zfs-log"));
+});
+
+$(document).on("click", "[id^=panel-storagepool-logs-] [data-zfs-log-refresh]", function () {
+    let panel = $(this).closest("[id^=panel-storagepool-logs-]");
+
+    FnStoragePoolLogsLoad(panel, panel.attr("data-zfs-log-view"));
+});
+
+$(document).on("input", "[id^=panel-storagepool-logs-] .zfs-log-filter", function () {
+    FnStoragePoolLogsFilter($(this).closest("[id^=panel-storagepool-logs-]"));
 });
 
 $(document).on("click", "#table-storagepools > tbody > tr.listing-ct-item", function (element) {
@@ -1204,7 +1229,7 @@ function FnZfsVersionCompare(version = { installed, threshold }) {
         }
     }
 
-    return version.installed.length == (version.threshold.length ? 0 : (version.installed.length < version.threshold.length ? -1 : 1));
+    return version.installed.length >= version.threshold.length ? 0 : -1;
 }
 
 function FnZfsVersionGet() {
@@ -1295,6 +1320,7 @@ function FnStoragePoolsGet() {
 
     FnStoragePoolsSystemReservedGet()
         .finally(function () {
+          FnStoragePoolFeaturesGet().then(function () {
             cockpit.spawn(process.command, { err: "out" })
                 .done((data, message) => {
                     FnConsole.log[4](FnConsoleVerbose({ data: data, message: "Storage Pools, Get:" }));
@@ -1328,7 +1354,83 @@ function FnStoragePoolsGet() {
 
                     FnCockpitElementsUpdate();
                 });
+          });
         });
+}
+
+//Every feature flag of every pool, as this ZFS version reports them: { pool: { feature: "disabled" | "enabled" | "active" } }.
+//Read with "zpool get" rather than a fixed "zpool list -o feature@..." list, which fails outright on versions that lack a flag.
+function FnStoragePoolFeaturesGet() {
+    let result = cockpit.defer();
+
+    FnSpawnTransform(["/sbin/zpool", "get", "-H", "-o", "name,property,value", "all"], { err: "ignore" }, function (data) {
+        let features = {};
+
+        data.split("\n").forEach(line => {
+            let fields = line.split("\t");
+
+            if (fields.length >= 3 && /^feature@/.test(fields[1])) {
+                features[fields[0]] = features[fields[0]] || {};
+                features[fields[0]][fields[1].replace(/^feature@/, "")] = fields[2];
+            }
+        });
+
+        return features;
+    }, true)
+        .then(function (features) {
+            zfsmanager.zfs.features = features;
+            result.resolve();
+        }, function () {
+            zfsmanager.zfs.features = {};
+            result.resolve();
+        });
+
+    return result.promise;
+}
+
+//Feature flag state for a pool: "disabled", "enabled", "active", or "" when this ZFS version does not have the flag
+function FnPoolFeatureState(poolName, feature) {
+    return (zfsmanager.zfs.features && zfsmanager.zfs.features[poolName] && zfsmanager.zfs.features[poolName][feature]) || "";
+}
+
+//The pool can use a feature now (enabled or already active)
+function FnPoolFeature(poolName, feature) {
+    return /^(enabled|active)$/.test(FnPoolFeatureState(poolName, feature));
+}
+
+//Display label for a compression, checksum or dedup value, including values this UI does not offer
+//(such as zstd-7 or gzip-9 set from the command line), so they are not shown as "Off"
+function FnZfsValueLabel(value) {
+    const names = { on: "On", off: "Off", verify: "Verify", gzip: "GZIP", lz4: "LZ4", lzjb: "LZJB", zle: "ZLE", zstd: "ZSTD", edonr: "Edon-R", fletcher2: "Fletcher2", fletcher4: "Fletcher4", noparity: "No Parity", sha256: "SHA-256", sha512: "SHA-512", skein: "Skein", blake3: "BLAKE3" };
+
+    return String(value || "").split(",").map(part => {
+        let match;
+
+        if (names[part]) {
+            return names[part];
+        }
+        if ((match = /^zstd-fast(?:-(\d+))?$/.exec(part))) {
+            return "ZSTD Fast" + (match[1] ? " " + match[1] : "");
+        }
+        if ((match = /^(gzip|zstd)-(\d+)$/.exec(part))) {
+            return names[match[1]] + " " + match[2];
+        }
+
+        return part;
+    }).join(" + ");
+}
+
+//Smallest number of disks for a dRAID layout such as "draid2" or "draid2:1s": parity + 2 data disks + distributed spares
+function FnDraidMinimumDisks(layout) {
+    let parity = parseInt((/^draid(\d)/.exec(layout) || [0, 1])[1], 10);
+    let spares = parseInt((/:(\d+)s/.exec(layout) || [0, 0])[1], 10);
+
+    return parity + 2 + spares;
+}
+
+//The loaded ZFS kernel module is at least this version
+function FnZfsAtLeast(version) {
+    return !!zfsmanager.zfs.version && FnZfsVersionCompare({ installed: zfsmanager.zfs.version, threshold: version }) >= 0;
 }
 
 function FnStoragePoolsGetCommand(process = { data, message }) {
@@ -1495,6 +1597,7 @@ function FnStoragePoolsGetCommand(process = { data, message }) {
 								<li><a id="tab-storagepool-filesystems-${pool.id}" class="nav-item" data-toggle="tab" href="#tabpanel-storagepool-filesystems-${pool.id}" tabIndex="-1">File Systems</a></li>
 								<li><a id="tab-storagepool-snapshots-${pool.id}" class="nav-item" data-toggle="tab" href="#tabpanel-storagepool-snapshots-${pool.id}" tabIndex="-1">Snapshots</a></li>
 								<li><a id="tab-storagepool-status-${pool.id}" class="nav-item" data-toggle="tab" href="#tabpanel-storagepool-status-${pool.id}" tabIndex="-1">Status</a></li>
+								<li><a id="tab-storagepool-logs-${pool.id}" class="nav-item" data-toggle="tab" data-pool-id="${pool.id}" href="#tabpanel-storagepool-logs-${pool.id}" tabIndex="-1">Logs</a></li>
 							</ul>
 						</div>							
                         <div id="listingctbody-storagepool-${pool.id}" class="listing-ct-body hidden">
@@ -1598,13 +1701,39 @@ function FnStoragePoolsGetCommand(process = { data, message }) {
 											        <th></th>
 											        <th></th>
 											        <th></th>
-                                                    <th colspan="3"></th>
+                                                    <th colspan="2"></th>
 											        <th colspan="3"></th>
+											        <th></th>
 											        <th class="listing-ct-spinner"></th>
 											        <th class="listing-ct-actionsmenu"></th>
 											    </tr>
 										    </thead>
 										</table>
+									</div>
+								</div>
+								<div id="tabpanel-storagepool-logs-${pool.id}" class="tab-pane" role="tabpanel">
+									<div id="panel-storagepool-logs-${pool.id}" class="panel panel-default" data-pool-id="${pool.id}" data-zfs-log-view="history">
+										<div class="panel-heading">
+										    <div class="panel-ct-heading">
+										        <h2 class="panel-title">Logs</h2>
+                                                <div id="spinner-storagepool-logs-${pool.id}" class="spinner spinner-sm hidden"></div>
+                                            </div>
+										    <div class="panel-actions panel-ct-actions zfs-log-actions">
+                                                <div class="btn-group" role="group">
+                                                    <button class="btn btn-default active" data-zfs-log="history" tabIndex="-1" type="button" title="Commands run on this storage pool (zpool history)">Command History</button>
+                                                    <button class="btn btn-default" data-zfs-log="events" tabIndex="-1" type="button" title="ZFS events for this storage pool since boot (zpool events)">Events</button>
+                                                    <button class="btn btn-default" data-zfs-log="service" tabIndex="-1" type="button" title="Journal of the ZFS services, for all storage pools">Service Log</button>
+                                                </div>
+                                                <input class="form-control zfs-log-filter" placeholder="Filter" tabIndex="-1" type="search" aria-label="Filter log entries">
+                                                <button class="btn btn-default" data-zfs-log-refresh tabIndex="-1" type="button">Refresh</button>
+										    </div>
+										</div>
+										<div class="zfs-log-body">
+										    <table class="table zfs-log-table">
+										        <thead></thead>
+										        <tbody></tbody>
+										    </table>
+										</div>
 									</div>
 								</div>
 							</div>
@@ -6304,38 +6433,7 @@ function FnFileSystemConfigurationGet(pool = { name, id, readonly: false }, file
                             valueinherited: ""
                         };
 
-                        switch (filesystem.properties.value) {
-                            case "on":
-                                filesystem.property.value = "On";
-                                break;
-                            case "off":
-                                filesystem.property.value = "Off";
-                                break;
-                            case "edonr":
-                                filesystem.property.value = "Edon-R";
-                                break;
-                            case "fletcher2":
-                                filesystem.property.value = "Fletcher2";
-                                break;
-                            case "fletcher4":
-                                filesystem.property.value = "Fletcher4";
-                                break;
-                            case "noparity":
-                                filesystem.property.value = "No Parity";
-                                break;
-                            case "sha256":
-                                filesystem.property.value = "SHA-256";
-                                break;
-                            case "sha512":
-                                filesystem.property.value = "SHA-512";
-                                break;
-                            case "skein":
-                                filesystem.property.value = "Skein";
-                                break;
-                            default:
-                                filesystem.property.value = "On";
-                                break;
-                        }
+                        filesystem.property.value = (filesystem.properties.value && filesystem.properties.value != "-") ? FnZfsValueLabel(filesystem.properties.value) : "On";
 
                         if (/^inherited/gi.test(filesystem.properties.source)) {
                             filesystem.property.source = "inherited";
@@ -6376,26 +6474,7 @@ function FnFileSystemConfigurationGet(pool = { name, id, readonly: false }, file
                             valueinherited: ""
                         };
 
-                        switch (filesystem.properties.value) {
-                            case "on":
-                                filesystem.property.value = "On";
-                                break;
-                            case "gzip":
-                                filesystem.property.value = "GZIP";
-                                break;
-                            case "lz4":
-                                filesystem.property.value = "LZ4";
-                                break;
-                            case "lzjb":
-                                filesystem.property.value = "LZJB";
-                                break;
-                            case "zle":
-                                filesystem.property.value = "ZLE";
-                                break;
-                            default:
-                                filesystem.property.value = "Off";
-                                break;
-                        }
+                        filesystem.property.value = (filesystem.properties.value && filesystem.properties.value != "-") ? FnZfsValueLabel(filesystem.properties.value) : "Off";
 
                         if (/^inherited/gi.test(filesystem.properties.source)) {
                             filesystem.property.source = "inherited";
@@ -6441,41 +6520,7 @@ function FnFileSystemConfigurationGet(pool = { name, id, readonly: false }, file
                             valueinherited: ""
                         };
 
-                        switch (filesystem.properties.value) {
-                            case "on":
-                                filesystem.property.value = "On";
-                                break;
-                            case "off":
-                                filesystem.property.value = "Off";
-                                break;
-                            case "edonr,verify":
-                                filesystem.property.value = "Edon-R + Verify";
-                                break;
-                            case "sha256":
-                                filesystem.property.value = "SHA-256";
-                                break;
-                            case "sha256,verify":
-                                filesystem.property.value = "SHA-256 + Verify";
-                                break;
-                            case "sha512":
-                                filesystem.property.value = "SHA-512";
-                                break;
-                            case "sha512,verify":
-                                filesystem.property.value = "SHA-512 + Verify";
-                                break;
-                            case "skein":
-                                filesystem.property.value = "Skein";
-                                break;
-                            case "skein,verify":
-                                filesystem.property.value = "Skein + Verify";
-                                break;
-                            case "verify":
-                                filesystem.property.value = "Verify";
-                                break;
-                            default:
-                                filesystem.property.value = "Off";
-                                break;
-                        }
+                        filesystem.property.value = (filesystem.properties.value && filesystem.properties.value != "-") ? FnZfsValueLabel(filesystem.properties.value) : "Off";
 
                         if (/^inherited/gi.test(filesystem.properties.source)) {
                             filesystem.property.source = "inherited";
@@ -7170,26 +7215,7 @@ function FnFileSystemConfigurationInheritedGet(pool = { name, id }, filesystem =
                             valueinherited: ""
                         };
 
-                        switch (filesystem.properties.value) {
-                            case "on":
-                                filesystem.property.value = "On";
-                                break;
-                            case "gzip":
-                                filesystem.property.value = "GZIP";
-                                break;
-                            case "lz4":
-                                filesystem.property.value = "LZ4";
-                                break;
-                            case "lzjb":
-                                filesystem.property.value = "LZJB";
-                                break;
-                            case "zle":
-                                filesystem.property.value = "ZLE";
-                                break;
-                            default:
-                                filesystem.property.value = "Off";
-                                break;
-                        }
+                        filesystem.property.value = (filesystem.properties.value && filesystem.properties.value != "-") ? FnZfsValueLabel(filesystem.properties.value) : "Off";
 
                         filesystem.property.valueinherited = "Inherited (" + filesystem.property.value + ")";
 
@@ -7205,41 +7231,7 @@ function FnFileSystemConfigurationInheritedGet(pool = { name, id }, filesystem =
                             valueinherited: ""
                         };
 
-                        switch (filesystem.properties.value) {
-                            case "on":
-                                filesystem.property.value = "On";
-                                break;
-                            case "off":
-                                filesystem.property.value = "Off";
-                                break;
-                            case "verify":
-                                filesystem.property.value = "Verify";
-                                break;
-                            case "sha256":
-                                filesystem.property.value = "SHA-256";
-                                break;
-                            case "sha256,verify":
-                                filesystem.property.value = "SHA-256 + Verify";
-                                break;
-                            case "sha512":
-                                filesystem.property.value = "SHA-512";
-                                break;
-                            case "sha512,verify":
-                                filesystem.property.value = "SHA-512 + Verify";
-                                break;
-                            case "skein":
-                                filesystem.property.value = "Skein";
-                                break;
-                            case "skein,verify":
-                                filesystem.property.value = "Skein + Verify";
-                                break;
-                            case "edonr,verify":
-                                filesystem.property.value = "Edon-R + Verify";
-                                break;
-                            default:
-                                filesystem.property.value = "Off";
-                                break;
-                        }
+                        filesystem.property.value = (filesystem.properties.value && filesystem.properties.value != "-") ? FnZfsValueLabel(filesystem.properties.value) : "Off";
 
                         filesystem.property.valueinherited = "Inherited (" + filesystem.property.value + ")";
 
@@ -10042,6 +10034,147 @@ function FnSnapshotRollBackSnapshotsGet(pool = { name, id }, snapshot = { name, 
 
 //#region Status
 
+//#region Logs
+
+//Load one view of the Logs tab: "history" (zpool history), "events" (zpool events) or "service" (journal of the ZFS services)
+function FnStoragePoolLogsLoad(panel, view) {
+    let pool = {
+        id: panel.attr("data-pool-id")
+    };
+    pool.name = $("#tr-storagepool-" + pool.id).attr("data-pool-name");
+
+    let views = {
+        history: {
+            command: ["/sbin/zpool", "history", "-l", pool.name],
+            head: ["Time", "Command", "By"],
+            main: 1,
+            parse: FnLogsHistoryParse
+        },
+        events: {
+            command: ["/sbin/zpool", "events", "-v"],
+            head: ["Time", "Event", "Details"],
+            main: 2,
+            parse: data => FnLogsEventsParse(data, pool.name)
+        },
+        service: {
+            command: ["/usr/bin/journalctl", "--no-pager", "--reverse", "--output=short-iso", "--lines=1000", "--unit=zfs*", "--unit=zed*"],
+            head: ["Time", "Source", "Message"],
+            main: 2,
+            parse: FnLogsJournalParse
+        }
+    };
+    let selected = views[view] || views.history;
+    let token = String(Date.now()) + Math.random();
+
+    panel.attr("data-zfs-log-view", views[view] ? view : "history").attr("data-zfs-log-token", token);
+    $("#spinner-storagepool-logs-" + pool.id).removeClass("hidden");
+
+    FnConsole.log[2]("Storage Pools, Logs, Get: In Progress, Pool: " + pool.name + ", View: " + view);
+    FnConsole.log[3](FnConsoleCommand({ command: selected.command }));
+
+    FnSpawnTransform(selected.command, { superuser: "try", err: "message" }, data => data)
+        .then(function (data) {
+            return selected.parse(data);
+        })
+        .then(function (rows) {
+            if (panel.attr("data-zfs-log-token") != token) {
+                return; //A newer request replaced this one
+            }
+
+            FnStoragePoolLogsRender(panel, selected.head, rows, null, selected.main);
+        }, function (message) {
+            if (panel.attr("data-zfs-log-token") != token) {
+                return;
+            }
+
+            FnConsole.warn("Storage Pools, Logs, Get: Failed, Pool: " + pool.name + ", Message: " + (message && message.message ? message.message : message));
+            FnStoragePoolLogsRender(panel, selected.head, [], "The log could not be read" + (message && message.message ? ": " + message.message : "."));
+        })
+        .finally(function () {
+            if (panel.attr("data-zfs-log-token") == token) {
+                $("#spinner-storagepool-logs-" + pool.id).addClass("hidden");
+            }
+        });
+}
+
+function FnStoragePoolLogsRender(panel, head, rows, error, main = 1) {
+    panel.find(".zfs-log-table thead").html("<tr>" + head.map(name => "<th>" + FnEscapeHtml(name) + "</th>").join("") + "</tr>");
+
+    if (error) {
+        panel.find(".zfs-log-table tbody").html(`<tr><td colspan="` + head.length + `">` + FnEscapeHtml(error) + `</td></tr>`);
+    } else if (rows.length == 0) {
+        panel.find(".zfs-log-table tbody").html(`<tr><td colspan="` + head.length + `">No entries.</td></tr>`);
+    } else {
+        panel.find(".zfs-log-table tbody").html(rows.map(row => "<tr" + (row.level ? ` class="zfs-log-` + row.level + `"` : "") + ">" + row.cells.map((cell, index) => `<td` + (index == main ? ` class="zfs-log-main"` : "") + `>` + FnEscapeHtml(cell) + `</td>`).join("") + "</tr>").join(""));
+    }
+
+    FnStoragePoolLogsFilter(panel);
+}
+
+function FnStoragePoolLogsFilter(panel) {
+    let text = (panel.find(".zfs-log-filter").val() || "").toLowerCase();
+
+    panel.find(".zfs-log-table tbody tr").each(function () {
+        $(this).toggleClass("hidden", text != "" && $(this).text().toLowerCase().indexOf(text) < 0);
+    });
+}
+
+//"2026-12-13.02:44:01 zpool scrub tank [user 0 (root) on server:linux]", newest first
+function FnLogsHistoryParse(data) {
+    return data.split("\n").map(line => {
+        let match = /^(\d{4}-\d{2}-\d{2})\.(\d{2}:\d{2}:\d{2}) (.*?)(?: \[(.*)\])?$/.exec(line);
+
+        return match ? { cells: [match[1] + " " + match[2], match[3], match[4] || ""] } : null;
+    }).filter(v => v).reverse();
+}
+
+//"zpool events -v" prints one header line per event ("Dec 13 2026 02:44:01.123456789 ereport.fs.zfs.checksum")
+//followed by indented "name = value" lines. Only events of this pool are kept, newest first.
+function FnLogsEventsParse(data, poolName) {
+    let events = [];
+    let current = null;
+
+    data.split("\n").forEach(line => {
+        let header = /^(\w{3} +\d+ \d{4} \d{2}:\d{2}:\d{2})(?:\.\d+)? +(\S+)\s*$/.exec(line);
+        let field = /^\s+([\w.]+) = (.*)$/.exec(line);
+
+        if (header) {
+            current = { time: header[1], class: header[2], fields: {} };
+            events.push(current);
+        } else if (field && current) {
+            current.fields[field[1]] = field[2].replace(/^"(.*)"$/, "$1");
+        }
+    });
+
+    return events.filter(event => event.fields.pool == poolName).map(event => {
+        let name = event.class.replace(/^(ereport|sysevent|resource)\.fs\.zfs\./, "").replace(/_/g, " ");
+        let details = [];
+
+        ["vdev_path", "vdev_state", "history_internal_name", "history_internal_str", "zio_err", "zio_objset", "zio_object"].forEach(key => {
+            if (event.fields[key] !== undefined && event.fields[key] !== "") {
+                details.push(key.replace(/^(history_internal_|zio_)/, "").replace(/_/g, " ") + ": " + event.fields[key]);
+            }
+        });
+
+        return { cells: [event.time, name, details.join(", ")], level: /^ereport\./.test(event.class) ? "warning" : "" };
+    }).reverse();
+}
+
+//"2026-12-13T02:44:01-0600 server zed[1234]: message" (already newest first)
+function FnLogsJournalParse(data) {
+    return data.split("\n").map(line => {
+        let match = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2})\S* \S+ ([^:]+): (.*)$/.exec(line);
+
+        if (!match) {
+            return null;
+        }
+
+        return { cells: [match[1] + " " + match[2], match[3].replace(/\[\d+\]$/, ""), match[4]], level: /error|fail|fault|degraded/i.test(match[4]) ? "warning" : "" };
+    }).filter(v => v);
+}
+
+//#endregion
+
 function FnStatusErrorColors(status = { count }) {
     if (!$.isNumeric(status.count)) {
         return status.count;
@@ -10249,6 +10382,12 @@ function FnStatusGetCommand(pool = { name, id, autotrim: false, boot: false, fea
             _value = "";
 
             pool.status.output += `<tr><td id="td-storagepool-status-messages-remove-` + pool.id + `"><strong>Remove:</strong> ` + FnEscapeHtml(pool.status.remove) + `</td></tr>`;
+        }
+        if (/^(?: )*expand:/g.test(_value)) {
+            pool.status.expand = _value.replace(/\[TAB1\]/g, " ").replace(/^(?: )*expand:/g, "").trim();
+            _value = "";
+
+            pool.status.output += `<tr><td><strong>Expand:</strong> ` + FnEscapeHtml(pool.status.expand) + `</td></tr>`;
         }
         if (/memory used for/g.test(_value)) {
             pool.status.memory = ". " + _value.replace(/\[TAB1\]/g, " ").trim();
@@ -10681,9 +10820,11 @@ function FnStatusGetCommand(pool = { name, id, autotrim: false, boot: false, fea
             pool.status.config.actionsmenu.register.disk.clear = true;
         }
 
-        //Attach Disk: Disk and Mirror virtual devices only
-        if (!pool.readonly && pool.status.config.tier.level == 1 && !pool.status.config.tier.cache && !pool.status.config.tier.spares && (/^mirror-/g.test(_value[0]) || pool.status.config.disk)) {
-            pool.status.config.actionsmenu.items.disk.push(`<li><a id="btn-storagepool-status-disk-attach-` + _index + `-` + pool.id + `" class="privileged` + (!zfsmanager.user.admin ? " disabled" : "") + `" data-toggle="modal" href="#modal-storagepool-status-disk-attach-` + _index + `-` + pool.id + `" tabindex="-1">Attach Disk</a></li>`);
+        //Attach Disk: Disk and Mirror virtual devices, and RAIDZ when the pool supports RAIDZ expansion (OpenZFS 2.3+)
+        pool.status.config.raidzexpand = (/^raidz[123]?-\d+$/.test(_value[0]) && FnPoolFeature(pool.name, "raidz_expansion"));
+
+        if (!pool.readonly && pool.status.config.tier.level == 1 && !pool.status.config.tier.cache && !pool.status.config.tier.spares && (/^mirror-/g.test(_value[0]) || pool.status.config.disk || pool.status.config.raidzexpand)) {
+            pool.status.config.actionsmenu.items.disk.push(`<li><a id="btn-storagepool-status-disk-attach-` + _index + `-` + pool.id + `" class="privileged` + (!zfsmanager.user.admin ? " disabled" : "") + `" data-toggle="modal" href="#modal-storagepool-status-disk-attach-` + _index + `-` + pool.id + `" tabindex="-1">` + (pool.status.config.raidzexpand ? `Expand RAIDZ (Add Disk)` : `Attach Disk`) + `</a></li>`);
 
             pool.status.config.actionsmenu.register.disk.attach = true;
         }
@@ -14082,6 +14223,10 @@ function FnModalStoragePoolsCreateContent(modal = { id }) {
                                     <li value="raidz1"><a tabindex="-1">RaidZ1</a></li>
                                     <li class="active" value="raidz2"><a tabindex="-1">RaidZ2</a></li>
                                     <li value="raidz3"><a tabindex="-1">RaidZ3</a></li>
+                                    ${(FnZfsAtLeast("2.1") ? `<li value="draid1"><a tabindex="-1">dRAID1</a></li>
+                                    <li value="draid2"><a tabindex="-1">dRAID2</a></li>
+                                    <li value="draid3"><a tabindex="-1">dRAID3</a></li>
+                                    <li value="draid2:1s"><a tabindex="-1">dRAID2 + Distributed Spare</a></li>` : ``)}
                                 </ul>
                             </div>
                         </div>
@@ -14173,6 +14318,8 @@ function FnModalStoragePoolsCreateContent(modal = { id }) {
                                     <li value="sha512,verify"><a tabindex="-1">SHA-512 + Verify</a></li>
                                     <li value="skein"><a tabindex="-1">Skein</a></li>
                                     <li value="skein,verify"><a tabindex="-1">Skein + Verify</a></li>
+                                    ${(FnZfsAtLeast("2.2") ? `<li value="blake3"><a tabindex="-1">BLAKE3</a></li>
+                                    <li value="blake3,verify"><a tabindex="-1">BLAKE3 + Verify</a></li>` : ``)}
                                     <li value="Verify"><a tabindex="-1">Verify</a></li>
                                 </ul>
                             </div>
@@ -14382,7 +14529,7 @@ $("#helpblock-storagepools-create-disks-identifierwarningzfs").addClass("hidden"
                     $("#helpblock-storagepools-create-name").addClass("has-error").removeClass("hidden").text("Name can not end with whitespace ( ).");
 
                     validation.name = false;
-                } else if (/^c[0-9]|^log|^mirror|^raidz|^raidz1|^raidz2|^raidz3|^spare/.test($("#input-storagepools-create-name").val())) {
+                } else if (/^c[0-9]|^log|^mirror|^raidz|^raidz1|^raidz2|^raidz3|^draid|^spare/.test($("#input-storagepools-create-name").val())) {
                     $("#helpblock-storagepools-create-name").addClass("has-error").removeClass("hidden").text("Name can not begin with a reserved name.");
 
                     validation.name = false;
@@ -14410,6 +14557,10 @@ $("#helpblock-storagepools-create-disks-identifierwarningzfs").addClass("hidden"
                     validation.disks = false;
                 } else if (disks.id.length < 4 && $("#btnspan-storagepools-create-virtualdevice").attr("data-field-value") == "raidz3") {
                     $("#helpblock-storagepools-create-disks").removeClass("hidden").text("Four or more disks is needed for RaidZ3.");
+
+                    validation.disks = false;
+                } else if (/^draid/.test($("#btnspan-storagepools-create-virtualdevice").attr("data-field-value")) && disks.id.length < FnDraidMinimumDisks($("#btnspan-storagepools-create-virtualdevice").attr("data-field-value"))) {
+                    $("#helpblock-storagepools-create-disks").removeClass("hidden").text(FnDraidMinimumDisks($("#btnspan-storagepools-create-virtualdevice").attr("data-field-value")) + " or more disks are needed for this dRAID layout.");
 
                     validation.disks = false;
                 } else {
@@ -14756,7 +14907,7 @@ function FnModalStoragePoolsImportContent(modal = { id }) {
 	                    $("#helpblock-storagepools-import-storagepools").removeClass("hidden").text("Storage pool name can not end with whitespace ( ). New name is needed.");
 
 	                    validation.name = false;
-                    } else if (/^c[0-9]|^log|^mirror|^raidz|^raidz1|^raidz2|^raidz3|^spare/.test(pool.name)) {
+                    } else if (/^c[0-9]|^log|^mirror|^raidz|^raidz1|^raidz2|^raidz3|^draid|^spare/.test(pool.name)) {
 	                    $("#helpblock-storagepools-import-storagepools").removeClass("hidden").text("Storage pool name can not begin with a reserved name. New name is needed.");
 
 	                    validation.name = false;
@@ -14811,7 +14962,7 @@ function FnModalStoragePoolsImportContent(modal = { id }) {
                         $("#helpblock-storagepools-import-namenew").addClass("has-error").removeClass("hidden").text("New name can not end with whitespace ( ).");
 
                         validation.namenew = false;
-                    } else if (/^c[0-9]|^log|^mirror|^raidz|^raidz1|^raidz2|^raidz3|^spare/.test($("#input-storagepools-import-namenew").val())) {
+                    } else if (/^c[0-9]|^log|^mirror|^raidz|^raidz1|^raidz2|^raidz3|^draid|^spare/.test($("#input-storagepools-import-namenew").val())) {
                         $("#helpblock-storagepools-import-namenew").addClass("has-error").removeClass("hidden").text("New name can not begin with a reserved name.");
 
                         validation.namenew = false;
@@ -15193,13 +15344,172 @@ function FnModalStoragePoolConfigureFeatures(pool = { name, id, boot: false, rea
 
         ${FnScriptRegister(function (__v) {
             $("#btn-storagepool-configure-features-" + __v[0] + "").on("click", function () {
-                FnModalStoragePoolConfigureFeaturesContent({ name: "" + __v[1] + "", id: "" + __v[2] + "", boot: __v[3], readonly: __v[4] }, { id: $("#modal-storagepool-configure-features-" + __v[5] + "") });
-                FnStoragePoolConfigurationFeaturesGet({ name: "" + __v[6] + "", id: "" + __v[7] + "", boot: __v[8] }, { name: "storagepool-configure-features", id: "" + __v[9] + "" });
+                let modal = $("#modal-storagepool-configure-features-" + __v[5] + "");
+
+                modal.empty().append(`<div class="modal-dialog"><div class="modal-content"><div class="modal-body"><div class="spinner spinner-sm"></div></div></div></div>`);
+                FnStoragePoolFeaturesGet().then(function () {
+                    FnModalStoragePoolFeaturesContent({ name: "" + __v[1] + "", id: "" + __v[2] + "", boot: __v[3], readonly: __v[4] }, { id: modal });
+                });
             });
 }, [pool.id, pool.name, pool.id, pool.boot, pool.readonly, pool.id, pool.name, pool.id, pool.boot, pool.id])}
     `;
 
     $("#modals-storagepool-" + pool.id).append(modal.window);
+}
+
+//Names and short descriptions for feature flags; flags not listed here are shown by their ZFS name
+const zfsFeatureInfo = {
+    allocation_classes: ["Allocation Classes", "Special and dedup devices"],
+    async_destroy: ["Asynchronous Destroy", "Destroy file systems in the background"],
+    blake3: ["BLAKE3", "BLAKE3 checksums (fast and cryptographically strong)"],
+    block_cloning: ["Block Cloning", "Copy files without duplicating their data"],
+    bookmark_v2: ["Bookmarks Version 2", "Bookmarks for encrypted datasets"],
+    bookmark_written: ["Bookmark Written", "Space written since a bookmark"],
+    bookmarks: ["Bookmarks", "Incremental sends from bookmarks"],
+    device_rebuild: ["Sequential Resilver", "Faster rebuilds of mirrors and dRAID"],
+    device_removal: ["Device Removal", "Remove top-level devices from a pool"],
+    draid: ["dRAID", "Distributed spare RAID layouts"],
+    edonr: ["Edon-R", "Edon-R checksums"],
+    embedded_data: ["Embedded Data", "Store very small blocks inside block pointers"],
+    empty_bpobj: ["Empty Block Pointer Objects", "Faster snapshot deletion"],
+    enabled_txg: ["Enabled Transaction Group", "Record when features were enabled"],
+    encryption: ["Encryption", "Native file system encryption"],
+    extensible_dataset: ["Extensible Dataset", "Required by many newer features"],
+    fast_dedup: ["Fast Dedup", "Faster deduplication with a bounded table size"],
+    filesystem_limits: ["File System Limits", "File system and snapshot count limits"],
+    head_errlog: ["Head Error Log", "Per-file system error log"],
+    hole_birth: ["Hole Birth", "Faster incremental sends of sparse files"],
+    large_blocks: ["Large Blocks", "Record sizes above 128 KiB"],
+    large_dnode: ["Large DNode", "Larger dnodes for extended attributes"],
+    large_microzap: ["Large Microzap", "Large directories with large blocks"],
+    livelist: ["Livelist", "Faster clone deletion"],
+    log_spacemap: ["Log Space Map", "Faster sync writes on large pools"],
+    longname: ["Long Names", "File names up to 1023 bytes"],
+    lz4_compress: ["LZ4 Compression", "LZ4 compression"],
+    multi_vdev_crash_dump: ["Multi Device Crash Dump", "Crash dumps to multiple devices"],
+    obsolete_counts: ["Obsolete Counts", "Space accounting after device removal"],
+    project_quota: ["Project Quota", "Quotas by project ID"],
+    raidz_expansion: ["RAIDZ Expansion", "Add disks to an existing RAIDZ group"],
+    redacted_datasets: ["Redacted Datasets", "Receive redacted send streams"],
+    redaction_bookmarks: ["Redaction Bookmarks", "Send streams with redacted data"],
+    redaction_list_spill: ["Redaction List Spill", "Larger redaction lists"],
+    resilver_defer: ["Resilver Defer", "Defer new resilvers until the current one finishes"],
+    sha512: ["SHA-512", "SHA-512/256 checksums"],
+    skein: ["Skein", "Skein checksums"],
+    spacemap_histogram: ["Space Map Histogram", "Better allocation decisions"],
+    spacemap_v2: ["Space Map Version 2", "More efficient space maps"],
+    userobj_accounting: ["User Object Accounting", "Object counts by user and group"],
+    vdev_zaps_v2: ["Device ZAPs Version 2", "Properties on top-level devices"],
+    zilsaxattr: ["ZIL SA Extended Attributes", "Faster extended attribute writes"],
+    zpool_checkpoint: ["Checkpoint", "Pool checkpoints"],
+    zstd_compress: ["ZSTD Compression", "Zstandard compression"]
+};
+
+//Feature flags dialog, built from the flags this ZFS version reports for the pool
+function FnModalStoragePoolFeaturesContent(pool = { name, id, boot: false, readonly: false }, modal = { id }) {
+    let features = (zfsmanager.zfs.features && zfsmanager.zfs.features[pool.name]) || {};
+    let names = Object.keys(features).sort((a, b) => ((zfsFeatureInfo[a] || [a])[0]).localeCompare((zfsFeatureInfo[b] || [b])[0]));
+    let available = names.filter(name => features[name] == "disabled");
+    let rows = names.map(name => {
+        let info = zfsFeatureInfo[name] || [name, ""];
+        let state = features[name];
+        let on = state != "disabled";
+
+        return `
+            <tr>
+                <td><strong>${FnEscapeHtml(info[0])}</strong><div class="help-block">${FnEscapeHtml(info[1] ? info[1] + " (" + name + ")" : name)}</div></td>
+                <td class="zfs-feature-state zfs-feature-${FnEscapeHtml(state)}">${state == "active" ? "Active" : (state == "enabled" ? "Enabled" : "Not enabled")}</td>
+                <td><label class="onoff-ct privileged-modal"><input type="checkbox" data-feature="${FnEscapeHtml(name)}"${on ? " checked" : ""}${on || pool.readonly ? " disabled" : ""}><span class="switch-toggle"></span></label></td>
+            </tr>`;
+    }).join("");
+
+    modal.content = `
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h4 class="modal-title">Storage Pool Features</h4>
+                </div>
+                <div class="modal-body">
+                    <div class="modal-ct-bodytext-1">Pool: ${FnEscapeHtml(pool.name)}</div>
+                    ${(pool.boot ? FnDisplayInlineAlert({ status: "danger", title: "Changes to the boot storage pool may cause an unbootable system.", description: null }, { name: null, id: null, hidden: false }) : "")}
+                    ${(names.length == 0 ? FnDisplayInlineAlert({ status: "info", title: "This storage pool does not use feature flags. Upgrade the storage pool to use them.", description: null }, { name: null, id: null, hidden: false }) :
+                        FnDisplayInlineAlert({ status: "warning", title: "Features can not be disabled once enabled, and a pool with a feature enabled may not import on systems with older ZFS versions. Enabling a feature also enables the features it depends on.", description: null }, { name: null, id: null, hidden: false }))}
+                    <p>${available.length} of ${names.length} features can still be enabled.</p>
+                    <table class="table zfs-feature-table">
+                        <thead><tr><th>Feature</th><th>State</th><th>Enable</th></tr></thead>
+                        <tbody>${rows}</tbody>
+                    </table>
+                </div>
+                <div class="modal-footer">
+                    <div></div>
+                    <div id="spinner-storagepool-features-${pool.id}" class="dialog-wait-ct pull-left hidden">
+                        <div class="spinner spinner-sm"></div><span>Enabling features...</span>
+                    </div>
+                    <div class="modal-ct-buttons">
+                        <button class="btn btn-default cancel" data-dismiss="modal" tabindex="-1">Cancel</button>
+                        <button id="btn-storagepool-features-apply-${pool.id}" class="btn btn-warning apply privileged-modal" disabled tabindex="-1">Enable Selected</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+
+    modal.id.empty().append(modal.content);
+
+    modal.id.find("input[data-feature]").on("change", function () {
+        $("#btn-storagepool-features-apply-" + pool.id).prop("disabled", modal.id.find("input[data-feature]:checked:not(:disabled)").length == 0);
+    });
+
+    $("#btn-storagepool-features-apply-" + pool.id).on("click", function () {
+        let selected = modal.id.find("input[data-feature]:checked:not(:disabled)").map(function () { return $(this).attr("data-feature"); }).get()
+            .filter(name => /^[a-z0-9_]+$/.test(name) && features[name] == "disabled");
+
+        $(this).prop("disabled", true);
+        $("#spinner-storagepool-features-" + pool.id).removeClass("hidden");
+
+        FnStoragePoolFeaturesEnable({ name: pool.name, id: pool.id }, selected)
+            .then(function () {
+                FnDisplayAlert({ status: "success", title: "Storage Pool features enabled", description: pool.name + ": " + selected.map(name => (zfsFeatureInfo[name] || [name])[0]).join(", "), breakword: true }, { name: "storagepool-features", id: pool.id, timeout: 4 });
+            }, function (message, data) {
+                FnDisplayAlert({ status: "danger", title: "Storage Pool features could not be enabled", description: pool.name + ": " + (data || (message && message.message) || ""), breakword: true }, { name: "storagepool-features", id: pool.id, timeout: 6 });
+            })
+            .finally(function () {
+                modal.id.modal("hide");
+                FnStoragePoolsGet();
+            });
+    });
+}
+
+//Enable feature flags one at a time ("zpool set feature@name=enabled pool")
+function FnStoragePoolFeaturesEnable(pool = { name, id }, names = []) {
+    let result = cockpit.defer();
+    let index = 0;
+
+    let next = function () {
+        if (index >= names.length) {
+            result.resolve();
+            return;
+        }
+
+        let command = ["/sbin/zpool", "set", "feature@" + names[index] + "=enabled", pool.name];
+
+        FnConsole.log[1]("Storage Pools, Feature, Enable: In Progress, Pool: " + pool.name + ", Feature: " + names[index]);
+        FnConsole.log[3](FnConsoleCommand({ command: command }));
+
+        FnSpawn(command, { superuser: "require" })
+            .done(function () {
+                index++;
+                next();
+            })
+            .fail(function (message, data) {
+                FnConsole.warn("Storage Pools, Feature, Enable: Failed, Pool: " + pool.name + ", Feature: " + names[index] + ", Message: " + (data ? data : message));
+                result.reject(message, data);
+            });
+    };
+
+    next();
+
+    return result.promise;
 }
 
 function FnModalStoragePoolConfigureFeaturesContent(pool = { name, id, boot: false, readonly: false }, modal = { id }) {
@@ -15818,6 +16128,11 @@ function FnModalFileSystemsCreateContent(pool = { name, id: '', altroot: false, 
                                     ${(pool.feature.lz4_compress ? `<li value="lz4"><a tabindex="-1">LZ4</a></li>` : ``)}
                                     <li value="lzjb"><a tabindex="-1">LZJB</a></li>
                                     <li value="zle"><a tabindex="-1">ZLE</a></li>
+                                    ${(FnPoolFeature(pool.name, "zstd_compress") ? `<li value="zstd"><a tabindex="-1">ZSTD</a></li>
+                                    <li value="zstd-1"><a tabindex="-1">ZSTD 1 (fastest)</a></li>
+                                    <li value="zstd-9"><a tabindex="-1">ZSTD 9</a></li>
+                                    <li value="zstd-19"><a tabindex="-1">ZSTD 19 (smallest)</a></li>
+                                    <li value="zstd-fast"><a tabindex="-1">ZSTD Fast</a></li>` : ``)}
                                 </ul>
                             </div>
                         </div>
@@ -15839,6 +16154,8 @@ function FnModalFileSystemsCreateContent(pool = { name, id: '', altroot: false, 
                                     ${(pool.feature.sha512 ? `<li value="sha512,verify"><a tabindex="-1">SHA-512 + Verify</a></li>` : ``)}
                                     ${(pool.feature.skein ? `<li value="skein"><a tabindex="-1">Skein</a></li>` : ``)}
                                     ${(pool.feature.skein ? `<li value="skein,verify"><a tabindex="-1">Skein + Verify</a></li>` : ``)}
+                                    ${(FnPoolFeature(pool.name, "blake3") ? `<li value="blake3"><a tabindex="-1">BLAKE3</a></li>
+                                    <li value="blake3,verify"><a tabindex="-1">BLAKE3 + Verify</a></li>` : ``)}
                                     <li value="verify"><a tabindex="-1">Verify</a></li>
                                 </ul>
                             </div>
@@ -16758,6 +17075,7 @@ function FnModalFileSystemConfigureContent(pool = { name, id, altroot: false, fe
                                     <li value="sha256"><a tabindex="-1">SHA-256</a></li>
                                     ${(pool.feature.sha512 ? `<li value="sha512"><a tabindex="-1">SHA-512</a></li>` : ``)}
                                     ${(pool.feature.skein ? `<li value="skein"><a tabindex="-1">Skein</a></li>` : ``)}
+                                    ${(FnPoolFeature(pool.name, "blake3") ? `<li value="blake3"><a tabindex="-1">BLAKE3</a></li>` : ``)}
                                 </ul>
                             </div>
                         </div>
@@ -16777,6 +17095,11 @@ function FnModalFileSystemConfigureContent(pool = { name, id, altroot: false, fe
                                     ${(pool.feature.lz4_compress ? `<li value="lz4"><a tabindex="-1">LZ4</a></li>` : ``)}
                                     <li value="lzjb"><a tabindex="-1">LZJB</a></li>
                                     <li value="zle"><a tabindex="-1">ZLE</a></li>
+                                    ${(FnPoolFeature(pool.name, "zstd_compress") ? `<li value="zstd"><a tabindex="-1">ZSTD</a></li>
+                                    <li value="zstd-1"><a tabindex="-1">ZSTD 1 (fastest)</a></li>
+                                    <li value="zstd-9"><a tabindex="-1">ZSTD 9</a></li>
+                                    <li value="zstd-19"><a tabindex="-1">ZSTD 19 (smallest)</a></li>
+                                    <li value="zstd-fast"><a tabindex="-1">ZSTD Fast</a></li>` : ``)}
                                 </ul>
                             </div>
                         </div>
@@ -16799,6 +17122,8 @@ function FnModalFileSystemConfigureContent(pool = { name, id, altroot: false, fe
                                     ${(pool.feature.sha512 ? `<li value="sha512,verify"><a tabindex="-1">SHA-512 + Verify</a></li>` : ``)}
                                     ${(pool.feature.skein ? `<li value="skein"><a tabindex="-1">Skein</a></li>` : ``)}
                                     ${(pool.feature.skein ? `<li value="skein,verify"><a tabindex="-1">Skein + Verify</a></li>` : ``)}
+                                    ${(FnPoolFeature(pool.name, "blake3") ? `<li value="blake3"><a tabindex="-1">BLAKE3</a></li>
+                                    <li value="blake3,verify"><a tabindex="-1">BLAKE3 + Verify</a></li>` : ``)}
                                     <li value="verify"><a tabindex="-1">Verify</a></li>
                                 </ul>
                             </div>
@@ -20959,6 +21284,9 @@ function FnModalStatusVirtualDeviceAddContent(pool = { name, id, feature: { allo
                                     <li value="raidz1"><a tabindex="-1">RaidZ1</a></li>
                                     <li value="raidz2"><a tabindex="-1">RaidZ2</a></li>
                                     <li value="raidz3"><a tabindex="-1">RaidZ3</a></li>
+                                    ${(FnPoolFeature(pool.name, "draid") ? `<li value="draid1"><a tabindex="-1">dRAID1</a></li>
+                                    <li value="draid2"><a tabindex="-1">dRAID2</a></li>
+                                    <li value="draid3"><a tabindex="-1">dRAID3</a></li>` : ``)}
                                     <li value="spare"><a tabindex="-1">Spare</a></li>
                                     ${(pool.feature.allocation_classes ? `<li value="special"><a tabindex="-1">Special</a></li>` : ``)}
                                 </ul>
@@ -21123,6 +21451,10 @@ $("#helpblock-storagepool-status-virtualdevice-add-disks-identifierwarningzfs-" 
                     validation.disks = false;
                 } else if (disks.id.length < 4 && $("#btnspan-storagepool-status-virtualdevice-add-virtualdevice-" + __v[81] + "-" + __v[82] + "").attr("data-field-value") == "raidz3") {
                     $("#helpblock-storagepool-status-virtualdevice-add-disks-" + __v[83] + "-" + __v[84] + "").removeClass("hidden").text("Four or more disks is needed for RaidZ3.");
+
+                    validation.disks = false;
+                } else if (/^draid/.test($("#btnspan-storagepool-status-virtualdevice-add-virtualdevice-" + __v[81] + "-" + __v[82] + "").attr("data-field-value")) && disks.id.length < FnDraidMinimumDisks($("#btnspan-storagepool-status-virtualdevice-add-virtualdevice-" + __v[81] + "-" + __v[82] + "").attr("data-field-value"))) {
+                    $("#helpblock-storagepool-status-virtualdevice-add-disks-" + __v[83] + "-" + __v[84] + "").removeClass("hidden").text(FnDraidMinimumDisks($("#btnspan-storagepool-status-virtualdevice-add-virtualdevice-" + __v[81] + "-" + __v[82] + "").attr("data-field-value")) + " or more disks are needed for this dRAID layout.");
 
                     validation.disks = false;
                 } else if (disks.id.length < 1 && $("#btnspan-storagepool-status-virtualdevice-add-virtualdevice-" + __v[85] + "-" + __v[86] + "").attr("data-field-value") == "spare") {

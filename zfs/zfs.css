@@ -7242,3 +7242,69 @@ h6.modal-title {
 .zfs-disk-temp-muted {
     color: #6a6e73;
 }
+
+/* Logs tab */
+.zfs-log-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-left: auto;
+}
+
+[id^=panel-storagepool-logs-] > .panel-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+}
+
+.zfs-log-actions .zfs-log-filter {
+    display: inline-block;
+    width: 14rem;
+    height: 30px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+}
+
+.zfs-log-body {
+    max-height: 36rem;
+    overflow: auto;
+}
+
+.zfs-log-table td {
+    vertical-align: top;
+}
+
+.zfs-log-table td:first-child {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.zfs-log-table .zfs-log-main {
+    font-family: "RedHatMono", "Liberation Mono", consolas, monospace;
+    word-break: break-word;
+}
+
+.zfs-log-table tr.zfs-log-warning td.zfs-log-main {
+    color: #795600;
+}
+
+/* Feature flags dialog */
+.zfs-feature-table .help-block {
+    margin: 0;
+}
+
+.zfs-feature-table td {
+    vertical-align: middle !important;
+}
+
+.zfs-feature-active {
+    color: #3e8635;
+    font-weight: 500;
+}
+
+.zfs-feature-disabled {
+    color: #6a6e73;
+}
