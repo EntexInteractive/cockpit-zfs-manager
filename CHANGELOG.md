@@ -1,4 +1,4 @@
-## Cockpit ZFS Manager 1.3.2-1
+## Cockpit ZFS Manager 1.3.2-2
 
 ### New
 * Drive temperatures on the status tab. Read with smartctl without waking drives that are spun down, or from kernel sensors when smartmontools is not installed. Warm drives are shown in amber and hot drives in red
