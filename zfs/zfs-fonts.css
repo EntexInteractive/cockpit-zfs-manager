@@ -1,0 +1,74 @@
+/*
+ * This file is part of Cockpit ZFS Manager.
+ *
+ * Fonts bundled with the package (see fonts/LICENSE.md).
+ *
+ * The PatternFly 3 and 4 stylesheets loaded their icon fonts from ../base1/fonts/ and their text fonts
+ * (Open Sans, Overpass) from Cockpit's static files. Current Cockpit releases ship none of those, so icons
+ * rendered as empty boxes and text fell back to whatever font the browser had. Their @font-face rules
+ * were removed; every family name they use is defined here instead and points at a bundled file.
+ * Text uses Red Hat Text / Display / Mono, the same fonts Cockpit's own pages use.
+ */
+
+/* Icons */
+@font-face {
+    font-family: "FontAwesome";
+    src: url("fonts/fontawesome-webfont.woff2") format("woff2");
+    font-weight: normal;
+    font-style: normal;
+    font-display: block;
+}
+
+@font-face {
+    font-family: "PatternFlyIcons-webfont";
+    src: url("fonts/PatternFlyIcons-webfont.woff") format("woff");
+    font-weight: normal;
+    font-style: normal;
+    font-display: block;
+}
+
+/* Body text: Red Hat Text, also under the names the old stylesheets ask for */
+@font-face { font-family: "RedHatText"; src: url("fonts/RedHatTextVF.woff2") format("woff2"); font-weight: 300 900; font-style: normal; font-display: swap; }
+@font-face { font-family: "RedHatText"; src: url("fonts/RedHatTextVF-Italic.woff2") format("woff2"); font-weight: 300 900; font-style: italic; font-display: swap; }
+@font-face { font-family: "Red Hat Text"; src: url("fonts/RedHatTextVF.woff2") format("woff2"); font-weight: 300 900; font-style: normal; font-display: swap; }
+@font-face { font-family: "Red Hat Text"; src: url("fonts/RedHatTextVF-Italic.woff2") format("woff2"); font-weight: 300 900; font-style: italic; font-display: swap; }
+@font-face { font-family: "Open Sans"; src: url("fonts/RedHatTextVF.woff2") format("woff2"); font-weight: 300 900; font-style: normal; font-display: swap; }
+@font-face { font-family: "Open Sans"; src: url("fonts/RedHatTextVF-Italic.woff2") format("woff2"); font-weight: 300 900; font-style: italic; font-display: swap; }
+@font-face { font-family: "overpass"; src: url("fonts/RedHatTextVF.woff2") format("woff2"); font-weight: 300 900; font-style: normal; font-display: swap; }
+@font-face { font-family: "overpass"; src: url("fonts/RedHatTextVF-Italic.woff2") format("woff2"); font-weight: 300 900; font-style: italic; font-display: swap; }
+
+/* Headings: Red Hat Display */
+@font-face { font-family: "RedHatDisplay"; src: url("fonts/RedHatDisplayVF.woff2") format("woff2"); font-weight: 300 900; font-style: normal; font-display: swap; }
+@font-face { font-family: "RedHatDisplay"; src: url("fonts/RedHatDisplayVF-Italic.woff2") format("woff2"); font-weight: 300 900; font-style: italic; font-display: swap; }
+
+/* Code: Red Hat Mono */
+@font-face { font-family: "RedHatMono"; src: url("fonts/RedHatMonoVF.woff2") format("woff2"); font-weight: 300 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "RedHatMono"; src: url("fonts/RedHatMonoVF-Italic.woff2") format("woff2"); font-weight: 300 700; font-style: italic; font-display: swap; }
+@font-face { font-family: "overpass-mono"; src: url("fonts/RedHatMonoVF.woff2") format("woff2"); font-weight: 300 700; font-style: normal; font-display: swap; }
+
+/* One text font everywhere, as in Cockpit */
+:root {
+    --pf-global--FontFamily--sans-serif: "RedHatText", helvetica, arial, sans-serif;
+    --pf-global--FontFamily--heading--sans-serif: "RedHatDisplay", "RedHatText", helvetica, arial, sans-serif;
+    --pf-global--FontFamily--monospace: "RedHatMono", "Liberation Mono", consolas, monospace;
+    --pf-global--FontFamily--redhatfont--sans-serif: "RedHatText", helvetica, arial, sans-serif;
+    --pf-global--FontFamily--redhatfont--heading--sans-serif: "RedHatDisplay", "RedHatText", helvetica, arial, sans-serif;
+    --pf-global--FontFamily--redhatfont--monospace: "RedHatMono", "Liberation Mono", consolas, monospace;
+}
+
+body,
+button,
+input,
+select,
+textarea,
+.tooltip,
+.popover {
+    font-family: "RedHatText", helvetica, arial, sans-serif;
+}
+
+code,
+kbd,
+pre,
+samp {
+    font-family: "RedHatMono", "Liberation Mono", consolas, monospace;
+}

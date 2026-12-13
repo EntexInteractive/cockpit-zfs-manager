@@ -13,4 +13,8 @@
 
 ### Dark mode
 * Follows the Cockpit Light / Dark / Default style setting, switching live without a reload
-* Dark colors match Cockpit's PatternFly 6 dark theme
+* Dark colors match Cockpit's PatternFly 6 dark theme, with softened text and borders, rounded cards and modals, and PatternFly 6 style alerts
+
+### Fonts and icons
+* Fixed icons showing as empty boxes: the icon fonts were loaded from Cockpit, which no longer ships them, and are now bundled with the package
+* All text uses Red Hat Text, Cockpit's font, instead of a mix of fallback fonts

@@ -64,8 +64,8 @@ const P = {
     surfaceAlt: '#1f1f1f',  // header rows, striping
     hover: '#383838',       // background primary hover / floating
     raised: '#4d4d4d',
-    text: '#ffffff', subtle: '#c7c7c7', muted: '#a3a3a3', disabled: '#707070',
-    border: '#4d4d4d', borderControl: '#8c8c8c', borderStrong: '#a3a3a3',
+    text: '#e6e6e6', subtle: '#b8b8b8', muted: '#9a9a9a', disabled: '#707070',
+    border: '#3d3d3d', borderControl: '#5c5c5c', borderStrong: '#707070',
 };
 
 function mapColor(raw, role, ctx) {
