@@ -74,7 +74,7 @@ let zfsmanager = {
         name: ""
     },
     version: "0.3.4.514",
-    vendorversion: "1.3.0",
+    vendorversion: "1.3.2",
     zfs: {
         storagepool: {
             boot: "",
@@ -1049,7 +1049,7 @@ function FnUpdatesVersionCompare(version = { installed, latest }) {
         }
     }
 
-    return version.installed.length == (version.latest.length ? 0 : (version.installed.length < version.latest.length ? -1 : 1));
+    return version.installed.length == version.latest.length ? 0 : (version.installed.length < version.latest.length ? -1 : 1);
 }
 
 function FnVersionWarning() {

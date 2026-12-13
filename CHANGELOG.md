@@ -1,4 +1,4 @@
-## Cockpit ZFS Manager (unreleased)
+## Cockpit ZFS Manager 1.3.2-1
 
 ### Security
 * Removed the static CSP nonce and every inline script: dynamic UI handlers are now registered functions, and the Content Security Policy only allows scripts from the package itself
