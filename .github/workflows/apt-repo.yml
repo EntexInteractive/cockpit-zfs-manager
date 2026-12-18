@@ -16,6 +16,9 @@ jobs:
           mkdir -p public
           gh release download --repo "${{ github.repository }}" -p '*.deb' -D public
 
+      - name: Install apt-utils
+        run: sudo apt-get update && sudo apt-get install -y apt-utils
+
       - name: Build signed repo
         env:
           GPG_KEY: ${{ secrets.APT_GPG_PRIVATE_KEY }}
