@@ -15,7 +15,7 @@
 # Alerts come from three places:
 #   - the ZFS Event Daemon (ZED), through a zedlet installed in zed.d that runs "zed"
 #   - a systemd timer that runs "check" every hour, for pool health and capacity
-#   - the replication runner, which runs "replication <id>" when a task finishes
+#   - the replication and backup runners, which run "replication <id>" or "backup <id>" when a task finishes
 # Repeats of the same alert are held back for the configured interval.
 #
 # Commands:
@@ -26,6 +26,7 @@
 #   zed                  handle the ZED event in the environment (run by the zedlet)
 #   check                check pool health and capacity
 #   replication <id>     mail about the last run of a replication task, if the settings ask
+#   backup <id>          mail about the last run of an rsync or cloud sync task, if the settings ask
 
 import datetime
 import email.message
@@ -49,6 +50,8 @@ HISTORY_PATH = STATE_DIR + "/history.json"
 RATELIMIT_PATH = STATE_DIR + "/ratelimit.json"
 REPLICATION_CONFIG = "/etc/cockpit/zfs/replication.json"
 REPLICATION_STATE = "/var/lib/cockpit-zfs-manager/replication"
+BACKUP_CONFIG = "/etc/cockpit/zfs/backup.json"
+BACKUP_STATE = "/var/lib/cockpit-zfs-manager/backup"
 ZED_DIRS = ["/etc/zfs/zed.d", "/usr/local/etc/zfs/zed.d"]
 ZEDLET = "all-cockpit-zfs-alerts.sh"
 UNIT_DIR = "/etc/systemd/system"
@@ -69,6 +72,8 @@ DEFAULTS = {
         "capacity": True,
         "replication_failure": True,
         "replication_success": False,
+        "backup_failure": True,
+        "backup_success": False,
     },
     "capacity_threshold": 80,
     "interval": 3600,
@@ -345,34 +350,48 @@ def cmd_check():
     return 0
 
 
-def cmd_replication(task_id):
+# What each kind of task is called in mails, where its settings and state live, and which events it uses
+TASK_KINDS = {
+    "replication": {"config": lambda: REPLICATION_CONFIG, "state": lambda: REPLICATION_STATE, "event": "replication"},
+    "backup": {"config": lambda: BACKUP_CONFIG, "state": lambda: BACKUP_STATE, "event": "backup"},
+}
+BACKUP_TYPE_NAMES = {"rsync": "Rsync", "cloud": "Cloud sync"}
+
+
+def cmd_task(kind, task_id):
     config = load_config()
     if not config["enabled"] or not re.match(r"^[a-z0-9]{1,32}$", task_id):
         return 0
-    tasks = read_json(REPLICATION_CONFIG, {}).get("tasks", [])
+    info = TASK_KINDS[kind]
+    state_dir = info["state"]()
+    tasks = read_json(info["config"](), {}).get("tasks", [])
     task = next((t for t in tasks if isinstance(t, dict) and t.get("id") == task_id), {"name": task_id})
-    state = read_json(os.path.join(REPLICATION_STATE, task_id + ".json"), {})
+    state = read_json(os.path.join(state_dir, task_id + ".json"), {})
     status = state.get("state")
     name = str(task.get("name", task_id))
+    label = "Replication" if kind == "replication" else BACKUP_TYPE_NAMES.get(task.get("type"), "Backup")
+    what = label + " task " + name
     history = state.get("history") or []
     previous = history[1]["state"] if len(history) > 1 and isinstance(history[1], dict) else None
+    failure_event, success_event = info["event"] + "_failure", info["event"] + "_success"
+    rate_key = kind + ":" + task_id
 
     if status == "SUCCESS":
-        if events_on(config, "replication_success"):
-            send(config, "Replication task " + name + " finished",
-                 "The replication task " + name + " finished.\n\n" + (state.get("message") or "") + log_tail(task_id))
-        elif previous in ("FAILED", "ABORTED") and events_on(config, "replication_failure"):
-            send(config, "Replication task " + name + " works again",
-                 "The replication task " + name + " finished after an earlier run failed.\n\n" + (state.get("message") or ""))
-    elif status in ("FAILED", "ABORTED") and events_on(config, "replication_failure"):
+        if events_on(config, success_event):
+            send(config, what + " finished",
+                 "The " + what[0].lower() + what[1:] + " finished.\n\n" + (state.get("message") or "") + log_tail(state_dir, task_id))
+        elif previous in ("FAILED", "ABORTED") and events_on(config, failure_event):
+            send(config, what + " works again",
+                 "The " + what[0].lower() + what[1:] + " finished after an earlier run failed.\n\n" + (state.get("message") or ""))
+    elif status in ("FAILED", "ABORTED") and events_on(config, failure_event):
         # A task that keeps failing is reported when it starts failing and then once per interval
-        if previous == status and rate_limited("replication:" + task_id, int(config.get("interval") or 0)):
+        if previous == status and rate_limited(rate_key, int(config.get("interval") or 0)):
             return 0
         if previous != status:
-            rate_limited("replication:" + task_id, int(config.get("interval") or 0))
+            rate_limited(rate_key, int(config.get("interval") or 0))
         word = "failed" if status == "FAILED" else "was stopped"
-        send(config, "Replication task " + name + " " + word,
-             "The replication task " + name + " " + word + ".\n\n" + (state.get("message") or "") + log_tail(task_id))
+        send(config, what + " " + word,
+             "The " + what[0].lower() + what[1:] + " " + word + ".\n\n" + (state.get("message") or "") + log_tail(state_dir, task_id))
     return 0
 
 
@@ -380,9 +399,9 @@ def events_on(config, name):
     return bool(config["events"].get(name))
 
 
-def log_tail(task_id, lines=40):
+def log_tail(state_dir, task_id, lines=40):
     try:
-        with open(os.path.join(REPLICATION_STATE, task_id + ".log")) as f:
+        with open(os.path.join(state_dir, task_id + ".log")) as f:
             tail = f.read().splitlines()[-lines:]
     except OSError:
         return ""
@@ -558,8 +577,8 @@ def main(argv):
             return cmd_zed()
         elif command == "check" and not args:
             return cmd_check()
-        elif command == "replication" and len(args) == 1:
-            return cmd_replication(args[0])
+        elif command in TASK_KINDS and len(args) == 1:
+            return cmd_task(command, args[0])
         else:
             print("Unknown command: " + " ".join(argv[1:]), file=sys.stderr)
             return 2

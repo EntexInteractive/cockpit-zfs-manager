@@ -27,7 +27,7 @@ const zfsAlertsDefaults = {
     sender: "",
     method: "sendmail",
     smtp: { host: "", port: 587, security: "starttls", user: "" },
-    events: { faults: true, errors: true, scrub: false, resilver: true, capacity: true, replication_failure: true, replication_success: false },
+    events: { faults: true, errors: true, scrub: false, resilver: true, capacity: true, replication_failure: true, replication_success: false, backup_failure: true, backup_success: false },
     capacity_threshold: 80,
     interval: 3600
 };
@@ -39,7 +39,9 @@ const zfsAlertsEvents = [
     { key: "scrub", label: "Scrub finished" },
     { key: "capacity", label: "Pool capacity above the threshold", help: "Checked every hour. Reported again at most once a day, and again when the pool passes 95 %." },
     { key: "replication_failure", label: "Replication task failed", help: "Also sent when a failing task works again." },
-    { key: "replication_success", label: "Replication task finished" }
+    { key: "replication_success", label: "Replication task finished" },
+    { key: "backup_failure", label: "Rsync or cloud sync task failed", help: "Also sent when a failing task works again. Dry runs are never mailed." },
+    { key: "backup_success", label: "Rsync or cloud sync task finished" }
 ];
 
 function FnAlertsRun(args, input) {
