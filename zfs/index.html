@@ -32,6 +32,7 @@
     <link href="patternfly4.min.css" rel="stylesheet" type="text/css">
     <link href="zfs.css" rel="stylesheet" type="text/css">
     <link href="zfs-dark.css" rel="stylesheet" type="text/css">
+    <link href="zfs-replication.css" rel="stylesheet" type="text/css">
 
     <script src="jquery.min.js"></script>
     <script src="../base1/cockpit.js"></script>
@@ -39,13 +40,22 @@
     <script src="../*/po.js"></script>
     <script src="zfs-additions.js"></script>
     <script src="zfs.js"></script>
+    <script src="zfs-replication.js"></script>
+    <script src="zfs-alerts.js"></script>
 </head>
 <body class="pf-m-redhat-font">
     <div id="alerts-requirements" class="blank-slate-pf blank-slate-ct hidden"></div>
     <div id="container" class="container-fluid hidden">
         <ul id="alerts-notifications" class="pf-c-alert-group pf-m-toast"></ul>
         <div id="alerts-notifications-legacy" class="toast-notifications-list-pf"></div>
-        <div>
+        <nav class="zfs-nav" aria-label="OpenZFS sections">
+            <ul class="zfs-nav-list" role="tablist">
+                <li role="presentation"><a class="zfs-nav-link active" data-section="storagepools" href="#/" role="tab" aria-selected="true"><span class="fa fa-database"></span> Storage Pools</a></li>
+                <li role="presentation"><a class="zfs-nav-link" data-section="replication" href="#/replication" role="tab" aria-selected="false"><span class="fa fa-exchange"></span> Replication</a></li>
+                <li role="presentation"><a class="zfs-nav-link" data-section="alerts" href="#/alerts" role="tab" aria-selected="false"><span class="fa fa-bell"></span> Alerts</a></li>
+            </ul>
+        </nav>
+        <div id="section-storagepools">
             <section class="ct-listing">
                 <header>
                     <h3 class="listing-ct-heading">Storage Pools</h3>
@@ -92,6 +102,57 @@
                         </tr>
                     </thead>
                 </table>
+            </section>
+        </div>
+        <div id="section-replication" class="hidden">
+            <section class="ct-listing">
+                <header>
+                    <h3 class="listing-ct-heading">Replication Tasks</h3>
+                    <div class="listing-ct-actions">
+                        <div class="pull-right">
+                            <button id="btn-replication-create" class="btn btn-primary privileged zfs-section-privileged" tabIndex="-1" type="button">Add Replication Task</button>
+                            <button id="btn-replication-sshkey" class="btn btn-default privileged zfs-section-privileged" tabIndex="-1" type="button">SSH Key</button>
+                            <button id="btn-replication-refresh" class="btn btn-default" tabIndex="-1" type="button">Refresh</button>
+                        </div>
+                    </div>
+                </header>
+                <table id="table-replication" class="listing listing-ct listing-ct-wide zfs-repl-table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Source</th>
+                            <th>Destination</th>
+                            <th>Schedule</th>
+                            <th>Next Run</th>
+                            <th>Last Run</th>
+                            <th>State</th>
+                            <th>Enabled</th>
+                            <th class="listing-ct-actionsmenu"></th>
+                        </tr>
+                        <tr id="spinner-replication" class="hidden">
+                            <th colspan="9">
+                                <div class="col-md-12">
+                                    <div class="spinner spinner-lg"></div>
+                                </div>
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-replication"></tbody>
+                </table>
+            </section>
+        </div>
+        <div id="section-alerts" class="hidden">
+            <section class="ct-listing">
+                <header>
+                    <h3 class="listing-ct-heading">Email Alerts</h3>
+                    <div class="listing-ct-actions">
+                        <div class="pull-right">
+                            <button id="btn-alerts-refresh" class="btn btn-default" tabIndex="-1" type="button">Refresh</button>
+                        </div>
+                    </div>
+                </header>
+                <div id="spinner-alerts" class="hidden"><div class="spinner spinner-lg"></div></div>
+                <div id="body-alerts" class="zfs-alerts-body"></div>
             </section>
         </div>
     </div>

@@ -338,6 +338,22 @@ html.zfs-theme-dark fieldset[disabled] .btn-default:hover {
     background-color: #383838;
 }
 
+html.zfs-theme-dark .btn-link {
+    color: #92c5f9;
+}
+
+html.zfs-theme-dark .btn-link:focus,
+html.zfs-theme-dark .btn-link:hover {
+    color: #92c5f9;
+}
+
+html.zfs-theme-dark .btn-link[disabled]:focus,
+html.zfs-theme-dark .btn-link[disabled]:hover,
+html.zfs-theme-dark fieldset[disabled] .btn-link:focus,
+html.zfs-theme-dark fieldset[disabled] .btn-link:hover {
+    color: #b8b8b8;
+}
+
 html.zfs-theme-dark .dropdown-menu {
     background-color: #292929;
     border: 1px solid #5c5c5c;
@@ -553,10 +569,14 @@ html.zfs-theme-dark .dropdown-menu>li>a:hover {
     border-color: hsl(201, 50%, 35%);
 }
 
+html.zfs-theme-dark .dropdown-kebab-pf .btn-link,
 html.zfs-theme-dark .dropdown-kebab-pf.btn-group>.btn:first-child {
     color: #e6e6e6;
 }
 
+html.zfs-theme-dark .dropdown-kebab-pf .btn-link:active,
+html.zfs-theme-dark .dropdown-kebab-pf .btn-link:focus,
+html.zfs-theme-dark .dropdown-kebab-pf .btn-link:hover,
 html.zfs-theme-dark .dropdown-kebab-pf.btn-group>.btn:first-child:active,
 html.zfs-theme-dark .dropdown-kebab-pf.btn-group>.btn:first-child:focus,
 html.zfs-theme-dark .dropdown-kebab-pf.btn-group>.btn:first-child:hover {

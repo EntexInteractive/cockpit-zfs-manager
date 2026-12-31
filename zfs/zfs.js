@@ -154,6 +154,7 @@ function FnFirstSteps() {
 
     FnModalsRegister();
     FnStoragePoolsGet();
+    FnSectionsInitialize();
 
     FnVersionWarning();
     FnZfsVersionWarnings()

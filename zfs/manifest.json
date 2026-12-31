@@ -7,7 +7,7 @@
   },
   "menu": {
     "index": {
-      "label": "ZFS",
+      "label": "OpenZFS",
       "order": 29,
       "docs": [
         {
@@ -27,7 +27,9 @@
         {
           "matches": [
             "@feature",
+            "alert",
             "alt root",
+            "backup",
             "cache",
             "checksum",
             "clone",
@@ -35,15 +37,19 @@
             "deduplication",
             "disk",
             "drive",
+            "email",
             "encryption",
             "features",
             "filesystem",
             "mirror",
             "mount",
             "nfs",
+            "notification",
+            "openzfs",
             "pool",
             "raid-z",
             "refreservation",
+            "replication",
             "resilver",
             "samba",
             "share",
@@ -54,6 +60,8 @@
             "special",
             "storage pool",
             "trim",
+            "send",
+            "receive",
             "unmount",
             "vdev",
             "raidz",
