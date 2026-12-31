@@ -40,71 +40,6 @@ const zfsReplicationSchedules = {
     custom: "Custom"
 };
 
-//#region Sections
-
-const zfsSections = ["storagepools", "replication", "alerts"];
-
-function FnSectionShow(section) {
-    if (!zfsSections.includes(section)) {
-        section = "storagepools";
-    }
-
-    $(".zfs-nav-link").each(function () {
-        let active = $(this).attr("data-section") === section;
-
-        $(this).toggleClass("active", active).attr("aria-selected", active ? "true" : "false");
-    });
-    zfsSections.forEach(name => $("#section-" + name).toggleClass("hidden", name !== section));
-
-    if (section === "replication") {
-        FnReplicationLoad();
-    } else {
-        FnReplicationPollStop();
-    }
-
-    if (section === "alerts" && typeof FnAlertsLoad === "function") {
-        FnAlertsLoad();
-    }
-}
-
-function FnSectionFromLocation() {
-    return (zfsSections.includes(cockpit.location.path[0]) ? cockpit.location.path[0] : "storagepools");
-}
-
-$(document).on("click", ".zfs-nav-link", function (event) {
-    event.preventDefault();
-
-    let section = $(this).attr("data-section");
-
-    cockpit.location.go(section === "storagepools" ? [] : [section]);
-});
-
-$(document).ready(function () {
-    $(cockpit).on("locationchanged", function () {
-        FnSectionShow(FnSectionFromLocation());
-    });
-
-    FnReplicationModalsRegister();
-    FnSectionShow(FnSectionFromLocation());
-});
-
-//Called from FnFirstSteps once the requirements are met and the configuration is loaded
-function FnSectionsInitialize() {
-    zfsReplication.ready = true;
-
-    $(zfsmanager.cockpit.permission).on("changed", function () {
-        $(".zfs-section-privileged").toggleClass("disabled", !zfsmanager.user.admin).prop("disabled", !zfsmanager.user.admin);
-
-        if (!$("#section-replication").hasClass("hidden")) {
-            FnReplicationRender();
-        }
-    });
-
-    FnSectionShow(FnSectionFromLocation());
-}
-
-//#endregion
-
 //#region Helpers
 
 //Path of this package: it can be installed under /usr/share, /usr/local/share or a user's ~/.local/share
@@ -519,7 +454,7 @@ function FnReplicationTaskSave(task, remove = false) {
 //#region Modals
 
 //Pressing Enter in a field must not submit (and reload) the page
-$(document).on("submit", "#modal-replication-task form, .zfs-alerts-form", function (event) {
+$(document).on("submit", "#modal-replication-task form, #modal-backup-task form, #modal-backup-credential form, .zfs-alerts-form", function (event) {
     event.preventDefault();
 });
 
@@ -1200,7 +1135,7 @@ $(document).on("hidden.bs.modal", "#modal-replication-sshkey", function () {
 });
 
 $(document).on("show.bs.modal", "#modal-replication-sshkey", function () {
-    if ($("#modal-replication-task").hasClass("in")) {
+    if ($("#modal-replication-task, #modal-backup-task").hasClass("in")) {
         $(this).css("z-index", 1060);
         setTimeout(() => $(".modal-backdrop").last().css("z-index", 1055), 0);
     }

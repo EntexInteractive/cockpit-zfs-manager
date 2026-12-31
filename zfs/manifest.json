@@ -7,7 +7,7 @@
   },
   "menu": {
     "index": {
-      "label": "OpenZFS",
+      "label": "ZFS Pools",
       "order": 29,
       "docs": [
         {
@@ -27,9 +27,7 @@
         {
           "matches": [
             "@feature",
-            "alert",
             "alt root",
-            "backup",
             "cache",
             "checksum",
             "clone",
@@ -37,19 +35,16 @@
             "deduplication",
             "disk",
             "drive",
-            "email",
             "encryption",
             "features",
             "filesystem",
             "mirror",
             "mount",
             "nfs",
-            "notification",
             "openzfs",
             "pool",
             "raid-z",
             "refreservation",
-            "replication",
             "resilver",
             "samba",
             "share",
@@ -60,8 +55,6 @@
             "special",
             "storage pool",
             "trim",
-            "send",
-            "receive",
             "unmount",
             "vdev",
             "raidz",
@@ -69,6 +62,33 @@
             "zfs manager",
             "zfs",
             "zpool"
+          ]
+        }
+      ]
+    },
+    "backup": {
+      "label": "ZFS Backup",
+      "order": 30,
+      "keywords": [
+        {
+          "matches": [
+            "alert",
+            "backup",
+            "cloud",
+            "cloud sync",
+            "email",
+            "notification",
+            "rclone",
+            "replication",
+            "restore",
+            "rsync",
+            "s3",
+            "b2",
+            "azure",
+            "send",
+            "receive",
+            "zfs backup",
+            "zfs"
           ]
         }
       ]

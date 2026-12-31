@@ -10,4 +10,5 @@ Package: cockpit-zfs-manager
 Architecture: any
 Depends: ${shlibs:Depends}, ${misc:Depends},
 	 cockpit-bridge (>=201), python3
+Recommends: openssh-client, zfs-zed, rsync, rclone
 Description: An interactive ZFS on Linux admin package for Cockpit

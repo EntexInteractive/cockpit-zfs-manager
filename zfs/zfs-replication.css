@@ -125,13 +125,15 @@
 /* Rows that are shown or hidden together stay part of the form grid */
 .ct-form > .zfs-repl-ssh,
 .ct-form > .zfs-repl-calendar,
-.ct-form > .zfs-alerts-smtp {
+.ct-form > .zfs-alerts-smtp,
+.ct-form > [class^="zfs-bk-"] {
     display: contents;
 }
 
     .ct-form > .zfs-repl-ssh > .control-label,
     .ct-form > .zfs-repl-calendar > .control-label,
-    .ct-form > .zfs-alerts-smtp > .control-label {
+    .ct-form > .zfs-alerts-smtp > .control-label,
+    .ct-form > [class^="zfs-bk-"] > .control-label {
         grid-column: 1;
         line-height: 2.25rem;
         margin: 0;
@@ -282,6 +284,54 @@
 
 /* Dark theme */
 html.zfs-theme-dark .zfs-nav,
+/* Rsync, cloud sync and credentials */
+.zfs-bk-intro {
+    color: #6a6e73;
+    margin: 0 0 0.75rem;
+}
+
+.zfs-bk-permission {
+    margin: 0.75rem 0 0;
+}
+
+.zfs-bk-remote {
+    word-break: break-all;
+}
+
+.zfs-bk-log-link {
+    cursor: pointer;
+}
+
+.zfs-bk-note {
+    background: #e7f1fa;
+    border-left: 3px solid #0066cc;
+    margin-bottom: 1rem;
+    padding: 0.5rem 0.75rem;
+}
+
+.ct-form .ct-validation-wrapper:has(> .zfs-bk-inline-button) {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+    .ct-form .ct-validation-wrapper:has(> .zfs-bk-inline-button) > input {
+        flex: 1 1 12rem;
+        width: auto;
+    }
+
+    .ct-form .ct-validation-wrapper:has(> .zfs-bk-inline-button) > .zfs-repl-test-result,
+    .ct-form .ct-validation-wrapper:has(> .zfs-bk-inline-button) > .help-block {
+        flex-basis: 100%;
+    }
+
+#text-backup-cloud-mode,
+#text-backup-calendar-next {
+    display: block;
+    margin-top: 0.25rem;
+}
+
 html.zfs-theme-dark .zfs-repl-heading,
 html.zfs-theme-dark .zfs-repl-datasets {
     border-color: var(--zfs-dark-border);
@@ -327,5 +377,15 @@ html.zfs-theme-dark .zfs-repl-state-running {
 html.zfs-theme-dark .zfs-repl-log {
     background: var(--zfs-dark-surface-alt);
     border-color: var(--zfs-dark-border);
+    color: var(--zfs-dark-text);
+}
+
+html.zfs-theme-dark .zfs-bk-intro {
+    color: var(--zfs-dark-text-subtle);
+}
+
+html.zfs-theme-dark .zfs-bk-note {
+    background: var(--zfs-dark-surface-alt);
+    border-left-color: var(--zfs-dark-brand);
     color: var(--zfs-dark-text);
 }

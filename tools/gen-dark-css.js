@@ -19,7 +19,7 @@ const sheets = [
 ];
 
 // Every identifier-like word in the markup/JS counts as a possibly used class
-const usedText = ['zfs.js', 'index.html', 'zfs-additions.js', 'zfs-replication.js', 'zfs-alerts.js'].map(f => fs.readFileSync(root + f, 'utf8')).join('\n');
+const usedText = ['zfs.js', 'index.html', 'backup.html', 'zfs-additions.js', 'zfs-common.js', 'zfs-replication.js', 'zfs-alerts.js', 'zfs-backup.js', 'zfs-backup-page.js'].map(f => fs.readFileSync(root + f, 'utf8')).join('\n');
 const used = new Set(usedText.match(/[a-zA-Z][a-zA-Z0-9_-]*/g));
 
 // ---- color helpers

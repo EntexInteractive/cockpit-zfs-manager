@@ -1,3 +1,27 @@
+## Cockpit ZFS Manager 1.6.0-1
+
+### Changed: two pages
+* The Cockpit menu now has two entries. **ZFS Pools** is the pool, file system and share management, and **ZFS Backup** holds Replication, Rsync Tasks, Cloud Sync Tasks, Cloud Credentials and Alerts. Old `#/replication` and `#/alerts` bookmarks move to the new page
+
+### New: Rsync tasks
+* Copy a directory to (push) or from (pull) another system on a schedule, over SSH with the replication key (optionally with sudo on the remote side) or to an rsync daemon module with an optional password
+* Options for archive mode, compression, deleting extra files, extended attributes, ACLs, hard links, sparse files, delayed updates and numeric IDs, plus exclude patterns and a bandwidth limit
+* Pushes can copy from a ZFS snapshot taken at the start of the run, so the copy is consistent
+* Test Connection checks the SSH login and rsync on the remote system, or lists the daemon's modules
+
+### New: Cloud sync tasks and credentials
+* Copy a directory to or from a bucket with rclone: Amazon S3 and S3-compatible services (Wasabi, Cloudflare R2, DigitalOcean Spaces, MinIO, Ceph and others), Backblaze B2 and Azure Blob Storage
+* Sync, copy or move, with the number of parallel transfers, fast listing, storage class, empty directories and a bandwidth limit
+* Optional client-side encryption with rclone crypt, with or without file name encryption
+* Cloud Credentials keeps the account keys in a file only root can read; they are never shown again. Verify lists the buckets, and a credential can not be deleted while a task uses it
+
+### For every rsync and cloud sync task
+* Run Now, Stop, Dry Run (shows what would change, without changing anything), Edit, Restore (a manual task that copies the data back without deleting), View Log and Delete, progress while running, and the last 20 results
+* Email alerts when a task fails or works again, and optionally after every run
+
+### Notes
+* Rsync tasks need `rsync` and cloud sync tasks need `rclone`; both are recommended by the package
+
 ## Cockpit ZFS Manager 1.5.0-1
 
 ### New: OpenZFS sections
