@@ -1,0 +1,230 @@
+﻿<!DOCTYPE html>
+<!--
+ * This file is part of Cockpit ZFS Manager.
+ *
+ * Copyright (C) 2019-2020 OPTIMANS Pty Ltd.
+ *
+ * Cockpit ZFS Manager is free software; you can redistribute it and/or modify it
+ * under the terms of the GNU Lesser General Public License as published by the
+ * Free Software Foundation; either version 3 of the License, or (at your option)
+ * any later version.
+ *
+ * Cockpit ZFS Manager is distributed in the hope that it will be useful, but
+ * WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+ * FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser General Public License for
+ * more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public License along
+ * with Cockpit ZFS Manager; If not, see <http://www.gnu.org/licenses/>.
+ -->
+
+
+<html>
+<head>
+    <title translatable="no">ZFS Backup</title>
+    <meta charset="utf-8">
+    <meta content="width=device-width, initial-scale=1.0" name="viewport">
+
+    <script src="zfs-theme.js"></script>
+
+    <link href="zfs-fonts.css" rel="stylesheet" type="text/css">
+    <link href="patternfly.min.css" rel="stylesheet" type="text/css">
+    <link href="patternfly4.min.css" rel="stylesheet" type="text/css">
+    <link href="zfs.css" rel="stylesheet" type="text/css">
+    <link href="zfs-dark.css" rel="stylesheet" type="text/css">
+    <link href="zfs-replication.css" rel="stylesheet" type="text/css">
+
+    <script src="jquery.min.js"></script>
+    <script src="../base1/cockpit.js"></script>
+    <script src="../manifests.js"></script>
+    <script src="../*/po.js"></script>
+    <script src="zfs-common.js"></script>
+    <script src="zfs-replication.js"></script>
+    <script src="zfs-alerts.js"></script>
+    <script src="zfs-backup.js"></script>
+    <script src="zfs-backup-page.js"></script>
+</head>
+
+<body class="pf-m-redhat-font">
+    <div id="container" class="container-fluid hidden">
+        <ul id="alerts-notifications" class="pf-c-alert-group pf-m-toast"></ul>
+        <div id="alerts-notifications-legacy" class="toast-notifications-list-pf"></div>
+        <div id="alert-backup-permission" class="alert alert-info zfs-bk-permission hidden">
+            <span class="pficon pficon-info"></span>
+            Administrative access is needed to add, change or run backup tasks.
+        </div>
+        <nav class="zfs-nav" aria-label="Backup sections">
+            <ul class="zfs-nav-list" role="tablist">
+                <li role="presentation"><a class="zfs-nav-link active" data-section="replication" href="#/" role="tab" aria-selected="true"><span class="fa fa-exchange"></span> Replication</a></li>
+                <li role="presentation"><a class="zfs-nav-link" data-section="rsync" href="#/rsync" role="tab" aria-selected="false"><span class="fa fa-files-o"></span> Rsync Tasks</a></li>
+                <li role="presentation"><a class="zfs-nav-link" data-section="cloudsync" href="#/cloudsync" role="tab" aria-selected="false"><span class="fa fa-cloud-upload"></span> Cloud Sync Tasks</a></li>
+                <li role="presentation"><a class="zfs-nav-link" data-section="credentials" href="#/credentials" role="tab" aria-selected="false"><span class="fa fa-key"></span> Cloud Credentials</a></li>
+                <li role="presentation"><a class="zfs-nav-link" data-section="alerts" href="#/alerts" role="tab" aria-selected="false"><span class="fa fa-bell"></span> Alerts</a></li>
+            </ul>
+        </nav>
+        <div id="section-replication">
+            <section class="ct-listing">
+                <header>
+                    <h3 class="listing-ct-heading">Replication Tasks</h3>
+                    <div class="listing-ct-actions">
+                        <div class="pull-right">
+                            <button id="btn-replication-create" class="btn btn-primary privileged zfs-section-privileged" tabIndex="-1" type="button">Add Replication Task</button>
+                            <button id="btn-replication-sshkey" class="btn btn-default privileged zfs-section-privileged" tabIndex="-1" type="button">SSH Key</button>
+                            <button id="btn-replication-refresh" class="btn btn-default" tabIndex="-1" type="button">Refresh</button>
+                        </div>
+                    </div>
+                </header>
+                <table id="table-replication" class="listing listing-ct listing-ct-wide zfs-repl-table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Source</th>
+                            <th>Destination</th>
+                            <th>Schedule</th>
+                            <th>Next Run</th>
+                            <th>Last Run</th>
+                            <th>State</th>
+                            <th>Enabled</th>
+                            <th class="listing-ct-actionsmenu"></th>
+                        </tr>
+                        <tr id="spinner-replication" class="hidden">
+                            <th colspan="9">
+                                <div class="col-md-12">
+                                    <div class="spinner spinner-lg"></div>
+                                </div>
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-replication"></tbody>
+                </table>
+            </section>
+        </div>
+        <div id="section-rsync" class="hidden">
+            <section class="ct-listing">
+                <header>
+                    <h3 class="listing-ct-heading">Rsync Tasks</h3>
+                    <div class="listing-ct-actions">
+                        <div class="pull-right">
+                            <button id="btn-rsync-create" class="btn btn-primary privileged zfs-section-privileged" tabIndex="-1" type="button">Add Rsync Task</button>
+                            <button id="btn-rsync-sshkey" class="btn btn-default privileged zfs-section-privileged" tabIndex="-1" type="button">SSH Key</button>
+                            <button id="btn-rsync-refresh" class="btn btn-default" tabIndex="-1" type="button">Refresh</button>
+                        </div>
+                    </div>
+                </header>
+                <p class="zfs-bk-intro">Copy directories to or from another system with rsync, over SSH or to an rsync daemon. The other system does not need ZFS.</p>
+                <table id="table-rsync" class="listing listing-ct listing-ct-wide zfs-repl-table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Local Path</th>
+                            <th>Direction</th>
+                            <th>Remote</th>
+                            <th>Schedule</th>
+                            <th>Next Run</th>
+                            <th>Last Run</th>
+                            <th>State</th>
+                            <th>Enabled</th>
+                            <th class="listing-ct-actionsmenu"></th>
+                        </tr>
+                        <tr id="spinner-rsync" class="hidden">
+                            <th colspan="10">
+                                <div class="col-md-12">
+                                    <div class="spinner spinner-lg"></div>
+                                </div>
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-rsync"></tbody>
+                </table>
+            </section>
+        </div>
+        <div id="section-cloudsync" class="hidden">
+            <section class="ct-listing">
+                <header>
+                    <h3 class="listing-ct-heading">Cloud Sync Tasks</h3>
+                    <div class="listing-ct-actions">
+                        <div class="pull-right">
+                            <button id="btn-cloudsync-create" class="btn btn-primary privileged zfs-section-privileged" tabIndex="-1" type="button">Add Cloud Sync Task</button>
+                            <button id="btn-cloudsync-refresh" class="btn btn-default" tabIndex="-1" type="button">Refresh</button>
+                        </div>
+                    </div>
+                </header>
+                <p class="zfs-bk-intro">Copy directories to or from cloud storage with rclone: Amazon S3 and S3-compatible services, Backblaze B2 and Azure Blob Storage, optionally encrypted.</p>
+                <table id="table-cloudsync" class="listing listing-ct listing-ct-wide zfs-repl-table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Local Path</th>
+                            <th>Direction</th>
+                            <th>Remote</th>
+                            <th>Schedule</th>
+                            <th>Next Run</th>
+                            <th>Last Run</th>
+                            <th>State</th>
+                            <th>Enabled</th>
+                            <th class="listing-ct-actionsmenu"></th>
+                        </tr>
+                        <tr id="spinner-cloudsync" class="hidden">
+                            <th colspan="10">
+                                <div class="col-md-12">
+                                    <div class="spinner spinner-lg"></div>
+                                </div>
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-cloudsync"></tbody>
+                </table>
+            </section>
+        </div>
+        <div id="section-credentials" class="hidden">
+            <section class="ct-listing">
+                <header>
+                    <h3 class="listing-ct-heading">Cloud Credentials</h3>
+                    <div class="listing-ct-actions">
+                        <div class="pull-right">
+                            <button id="btn-credentials-create" class="btn btn-primary privileged zfs-section-privileged" tabIndex="-1" type="button">Add Credential</button>
+                            <button id="btn-credentials-refresh" class="btn btn-default" tabIndex="-1" type="button">Refresh</button>
+                        </div>
+                    </div>
+                </header>
+                <p class="zfs-bk-intro">The keys of your cloud storage accounts, used by cloud sync tasks. They are kept readable only by root and are never shown again.</p>
+                <table id="table-credentials" class="listing listing-ct listing-ct-wide zfs-repl-table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Provider</th>
+                            <th>Details</th>
+                            <th>Used By</th>
+                            <th class="listing-ct-actionsmenu"></th>
+                        </tr>
+                        <tr id="spinner-credentials" class="hidden">
+                            <th colspan="5">
+                                <div class="col-md-12">
+                                    <div class="spinner spinner-lg"></div>
+                                </div>
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-credentials"></tbody>
+                </table>
+            </section>
+        </div>
+        <div id="section-alerts" class="hidden">
+            <section class="ct-listing">
+                <header>
+                    <h3 class="listing-ct-heading">Email Alerts</h3>
+                    <div class="listing-ct-actions">
+                        <div class="pull-right">
+                            <button id="btn-alerts-refresh" class="btn btn-default" tabIndex="-1" type="button">Refresh</button>
+                        </div>
+                    </div>
+                </header>
+                <div id="spinner-alerts" class="hidden"><div class="spinner spinner-lg"></div></div>
+                <div id="body-alerts" class="zfs-alerts-body"></div>
+            </section>
+        </div>
+    </div>
+    <div id="modals"></div>
+    <div id="dynamics"></div>
+</body>
+</html>

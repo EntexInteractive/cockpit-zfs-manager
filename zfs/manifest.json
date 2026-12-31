@@ -7,7 +7,7 @@
   },
   "menu": {
     "index": {
-      "label": "ZFS",
+      "label": "ZFS Pools",
       "order": 29,
       "docs": [
         {
@@ -41,6 +41,7 @@
             "mirror",
             "mount",
             "nfs",
+            "openzfs",
             "pool",
             "raid-z",
             "refreservation",
@@ -61,6 +62,33 @@
             "zfs manager",
             "zfs",
             "zpool"
+          ]
+        }
+      ]
+    },
+    "backup": {
+      "label": "ZFS Backup",
+      "order": 30,
+      "keywords": [
+        {
+          "matches": [
+            "alert",
+            "backup",
+            "cloud",
+            "cloud sync",
+            "email",
+            "notification",
+            "rclone",
+            "replication",
+            "restore",
+            "rsync",
+            "s3",
+            "b2",
+            "azure",
+            "send",
+            "receive",
+            "zfs backup",
+            "zfs"
           ]
         }
       ]

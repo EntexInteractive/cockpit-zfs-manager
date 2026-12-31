@@ -3,7 +3,7 @@
     "name": "cockpit-zfs-manager",
     "title": "Cockpit ZFS Manager",
     "prerelease": false,
-    "version": "1.4.0",
+    "version": "1.6.0",
     "buildVersion": "1",
     "author": "Dawson Della Valle <ddellavalle@45drives.com>",
     "url": "https://github.com/EntexInteractive/cockpit-zfs-manager",
@@ -25,12 +25,14 @@
         "deb": [
             "cockpit",
             "zfs-dkms",
-            "znapzend"
+            "znapzend",
+            "python3"
         ],
         "el": [
             "cockpit",
             "zfs",
-            "znapzend"
+            "znapzend",
+            "python3"
         ]
     },
     "releases": [
@@ -47,7 +49,7 @@
     ],
     "changelog": {
         "urgency": "medium",
-        "version": "1.4.0",
+        "version": "1.6.0",
         "buildVersion": "1",
         "ignore": [],
         "date": null,

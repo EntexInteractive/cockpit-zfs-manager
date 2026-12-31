@@ -1,3 +1,53 @@
+## Cockpit ZFS Manager 1.6.0-1
+
+### Changed: two pages
+* The Cockpit menu now has two entries. **ZFS Pools** is the pool, file system and share management, and **ZFS Backup** holds Replication, Rsync Tasks, Cloud Sync Tasks, Cloud Credentials and Alerts. Old `#/replication` and `#/alerts` bookmarks move to the new page
+
+### New: Rsync tasks
+* Copy a directory to (push) or from (pull) another system on a schedule, over SSH with the replication key (optionally with sudo on the remote side) or to an rsync daemon module with an optional password
+* Options for archive mode, compression, deleting extra files, extended attributes, ACLs, hard links, sparse files, delayed updates and numeric IDs, plus exclude patterns and a bandwidth limit
+* Pushes can copy from a ZFS snapshot taken at the start of the run, so the copy is consistent
+* Test Connection checks the SSH login and rsync on the remote system, or lists the daemon's modules
+
+### New: Cloud sync tasks and credentials
+* Copy a directory to or from a bucket with rclone: Amazon S3 and S3-compatible services (Wasabi, Cloudflare R2, DigitalOcean Spaces, MinIO, Ceph and others), Backblaze B2 and Azure Blob Storage
+* Sync, copy or move, with the number of parallel transfers, fast listing, storage class, empty directories and a bandwidth limit
+* Optional client-side encryption with rclone crypt, with or without file name encryption
+* Cloud Credentials keeps the account keys in a file only root can read; they are never shown again. Verify lists the buckets, and a credential can not be deleted while a task uses it
+
+### For every rsync and cloud sync task
+* Run Now, Stop, Dry Run (shows what would change, without changing anything), Edit, Restore (a manual task that copies the data back without deleting), View Log and Delete, progress while running, and the last 20 results
+* Email alerts when a task fails or works again, and optionally after every run
+
+### Notes
+* Rsync tasks need `rsync` and cloud sync tasks need `rclone`; both are recommended by the package
+
+## Cockpit ZFS Manager 1.5.0-1
+
+### New: OpenZFS sections
+* The Cockpit menu entry is now "OpenZFS", with a section bar at the top: Storage Pools, Replication and Alerts. Each section has its own address (`#/replication`, `#/alerts`), so it can be bookmarked and survives a reload
+
+### New: Replication tasks
+* Replication section with a task list showing source, destination, schedule, next run, last run and state, plus Run Now, Stop, Edit, View Log, Delete and an enable switch for each task
+* Native `zfs send | zfs receive` to a pool on the same machine, or to a remote host over SSH (with optional sudo on the remote side). A dedicated SSH key is generated on first use, and the Test Connection button checks the login and that `zfs` works on the remote host
+* Incremental sends from the newest snapshot both sides share (matched by GUID), with full sends for new file systems. Manual snapshots on the source are carried along
+* Each source can be replicated recursively. One source is received as the target itself; with several sources, each is received under the target by its name
+* Schedule per task as a systemd timer: hourly, daily, weekly, monthly or a custom `OnCalendar` expression, which is validated. Manual-only tasks are supported
+* Retention per side: how many of the task's own snapshots to keep on the source and on the target. Only snapshots with the task's prefix are pruned, and the newest common snapshot is never removed
+* Transfer options: raw sends for encrypted file systems, compressed and large-block streams, resumable receives, and a Resync option for a destination that no longer matches the source
+* Received file systems are set read-only and are not mounted. Progress, the last run's log and the last 20 results are shown in the Log dialog
+
+### New: Email alerts
+* Alerts section with recipients, a sender address and delivery through the local `sendmail` or an SMTP server (STARTTLS, SSL or none, with optional login). The SMTP password is stored in a file only root can read. A Send Test Email button checks the settings
+* ZFS events through a ZED zedlet: device faults and removals, I/O, checksum and data errors, and optionally finished scrubs and resilvers. Repeated events are limited to one email per pool and device in the chosen interval
+* Hourly health check: an email when a pool is not ONLINE, and when a pool passes the capacity threshold (and again at 95%)
+* Replication: an email when a task fails, when it works again, and optionally after every successful run
+* The section shows whether ZED is running, whether the zedlet and the check timer are installed, and the most recent alerts sent
+
+### Notes
+* Replication and alerts need `python3`. Remote replication needs `openssh-client`, and ZFS event alerts need the ZFS Event Daemon (`zfs-zed`)
+* The existing per-file-system replication through znapzend is unchanged
+
 ## Cockpit ZFS Manager 1.4.0-1
 
 ### New: OpenZFS 2.x features

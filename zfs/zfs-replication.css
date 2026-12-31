@@ -1,0 +1,391 @@
+/*
+ * This file is part of Cockpit ZFS Manager.
+ *
+ * Section navigation (Storage Pools / Replication / Alerts), the Replication section and the
+ * Alerts section, in the light and the dark theme.
+ */
+
+/* Section navigation */
+.zfs-nav {
+    border-bottom: 1px solid #d1d1d1;
+    margin: 0 0 1rem;
+}
+
+.zfs-nav-list {
+    display: flex;
+    flex-wrap: wrap;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.zfs-nav-link {
+    border-bottom: 3px solid transparent;
+    color: #4f5255;
+    cursor: pointer;
+    display: inline-block;
+    font-size: 1.1em;
+    margin-bottom: -1px;
+    padding: 0.6rem 1.1rem 0.5rem;
+    text-decoration: none;
+}
+
+    .zfs-nav-link:hover,
+    .zfs-nav-link:focus {
+        border-bottom-color: #b8bbbe;
+        color: #151515;
+        text-decoration: none;
+    }
+
+    .zfs-nav-link.active {
+        border-bottom-color: #0066cc;
+        color: #151515;
+        font-weight: 600;
+    }
+
+    .zfs-nav-link .fa {
+        margin-right: 0.35rem;
+        opacity: 0.8;
+    }
+
+/* Replication tasks table */
+.zfs-repl-table td {
+    vertical-align: middle;
+}
+
+.zfs-repl-empty td {
+    padding: 2.5rem 1rem !important;
+    text-align: center;
+}
+
+.zfs-repl-empty-title {
+    font-size: 1.2em;
+    font-weight: 600;
+    margin-bottom: 0.25rem;
+}
+
+.zfs-repl-muted {
+    color: #6a6e73;
+}
+
+.zfs-repl-state {
+    white-space: nowrap;
+}
+
+.zfs-repl-state-success {
+    color: #3e8635;
+}
+
+.zfs-repl-state-failed {
+    color: #c9190b;
+}
+
+.zfs-repl-state-aborted {
+    color: #8f4700;
+}
+
+.zfs-repl-state-running {
+    color: #0066cc;
+}
+
+.zfs-repl-state-pending {
+    color: #6a6e73;
+}
+
+.zfs-repl-log-link {
+    cursor: pointer;
+    text-decoration: none;
+}
+
+    .zfs-repl-log-link:hover {
+        text-decoration: underline;
+    }
+
+/* Task dialog */
+.zfs-repl-modal {
+    max-height: calc(100vh - 12rem);
+    overflow-y: auto;
+}
+
+.ct-form > .zfs-repl-heading,
+.zfs-repl-heading {
+    border-bottom: 1px solid #d1d1d1;
+    font-size: 1.05em;
+    font-weight: 600;
+    grid-column: 1 / -1;
+    line-height: 1.5;
+    margin: 0.75rem 0 0.25rem;
+    padding-bottom: 0.25rem;
+}
+
+    .ct-form > .zfs-repl-heading:first-child {
+        margin-top: 0;
+    }
+
+/* Rows that are shown or hidden together stay part of the form grid */
+.ct-form > .zfs-repl-ssh,
+.ct-form > .zfs-repl-calendar,
+.ct-form > .zfs-alerts-smtp,
+.ct-form > [class^="zfs-bk-"] {
+    display: contents;
+}
+
+    .ct-form > .zfs-repl-ssh > .control-label,
+    .ct-form > .zfs-repl-calendar > .control-label,
+    .ct-form > .zfs-alerts-smtp > .control-label,
+    .ct-form > [class^="zfs-bk-"] > .control-label {
+        grid-column: 1;
+        line-height: 2.25rem;
+        margin: 0;
+        padding: 0;
+        text-align: right;
+    }
+
+    .ct-form > .zfs-repl-ssh > :not(.control-label),
+    .ct-form > .zfs-repl-calendar > :not(.control-label),
+    .ct-form > .zfs-alerts-smtp > :not(.control-label) {
+        grid-column: 2 / -1;
+    }
+
+    .ct-form > .zfs-repl-ssh > .ct-validation-wrapper,
+    .ct-form > .zfs-repl-calendar > .ct-validation-wrapper,
+    .ct-form > .zfs-alerts-smtp > .ct-validation-wrapper {
+        display: flex;
+        flex-direction: column;
+    }
+
+.zfs-repl-switch {
+    align-items: center;
+    display: flex;
+    gap: 0.6rem;
+    line-height: 1.6;
+    padding: 0.2rem 0;
+}
+
+    .zfs-repl-switch .fa-info-circle {
+        color: #6a6e73;
+    }
+
+.zfs-repl-filter {
+    margin-bottom: 0.35rem;
+}
+
+.zfs-repl-datasets {
+    border: 1px solid #d1d1d1;
+    line-height: 1.6;
+    max-height: 14rem;
+    overflow-y: auto;
+    padding: 0.35rem 0.5rem;
+}
+
+.zfs-repl-dataset {
+    align-items: center;
+    cursor: pointer;
+    display: flex;
+    font-weight: normal;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0.1rem 0;
+}
+
+    .zfs-repl-dataset input {
+        margin: 0;
+    }
+
+.ct-form input.zfs-repl-number,
+.zfs-repl-number {
+    display: inline-block;
+    width: 7rem;
+}
+
+.ct-form > .ct-validation-wrapper:has(> .zfs-repl-number) {
+    display: block;
+}
+
+.zfs-repl-ssh-actions {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.25rem;
+}
+
+.zfs-repl-test-result {
+    line-height: 1.4;
+}
+
+.zfs-repl-log {
+    background: #f5f5f5;
+    border: 1px solid #d1d1d1;
+    border-radius: 3px;
+    font-size: 0.9em;
+    max-height: 22rem;
+    overflow: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.zfs-repl-key {
+    max-height: none;
+    user-select: all;
+}
+
+.zfs-repl-history {
+    margin-bottom: 0;
+}
+
+.zfs-repl-message {
+    word-break: break-word;
+}
+
+/* Alerts */
+.zfs-alerts-body {
+    max-width: 60rem;
+    padding: 1rem 1.25rem 1.5rem;
+}
+
+#spinner-alerts {
+    padding: 2rem;
+}
+
+.zfs-alerts-checks {
+    line-height: 1.6;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+    .zfs-alerts-checks .fa {
+        margin-right: 0.35rem;
+    }
+
+.zfs-alerts-inline {
+    align-items: center;
+    display: flex;
+    gap: 0.75rem;
+}
+
+    .zfs-alerts-inline select {
+        width: auto;
+    }
+
+.zfs-alerts-interval {
+    display: inline-block;
+    width: auto;
+}
+
+.zfs-alerts-actions {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+}
+
+/* Dark theme */
+html.zfs-theme-dark .zfs-nav,
+/* Rsync, cloud sync and credentials */
+.zfs-bk-intro {
+    color: #6a6e73;
+    margin: 0 0 0.75rem;
+}
+
+.zfs-bk-permission {
+    margin: 0.75rem 0 0;
+}
+
+.zfs-bk-remote {
+    word-break: break-all;
+}
+
+.zfs-bk-log-link {
+    cursor: pointer;
+}
+
+.zfs-bk-note {
+    background: #e7f1fa;
+    border-left: 3px solid #0066cc;
+    margin-bottom: 1rem;
+    padding: 0.5rem 0.75rem;
+}
+
+.ct-form .ct-validation-wrapper:has(> .zfs-bk-inline-button) {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+    .ct-form .ct-validation-wrapper:has(> .zfs-bk-inline-button) > input {
+        flex: 1 1 12rem;
+        width: auto;
+    }
+
+    .ct-form .ct-validation-wrapper:has(> .zfs-bk-inline-button) > .zfs-repl-test-result,
+    .ct-form .ct-validation-wrapper:has(> .zfs-bk-inline-button) > .help-block {
+        flex-basis: 100%;
+    }
+
+#text-backup-cloud-mode,
+#text-backup-calendar-next {
+    display: block;
+    margin-top: 0.25rem;
+}
+
+html.zfs-theme-dark .zfs-repl-heading,
+html.zfs-theme-dark .zfs-repl-datasets {
+    border-color: var(--zfs-dark-border);
+}
+
+html.zfs-theme-dark .zfs-nav-link {
+    color: var(--zfs-dark-text-subtle);
+}
+
+    html.zfs-theme-dark .zfs-nav-link:hover,
+    html.zfs-theme-dark .zfs-nav-link:focus {
+        border-bottom-color: var(--zfs-dark-border-control);
+        color: var(--zfs-dark-text-strong);
+    }
+
+    html.zfs-theme-dark .zfs-nav-link.active {
+        border-bottom-color: var(--zfs-dark-brand);
+        color: var(--zfs-dark-text-strong);
+    }
+
+html.zfs-theme-dark .zfs-repl-muted,
+html.zfs-theme-dark .zfs-repl-state-pending,
+html.zfs-theme-dark .zfs-repl-switch .fa-info-circle {
+    color: var(--zfs-dark-text-subtle);
+}
+
+html.zfs-theme-dark .zfs-repl-state-success {
+    color: var(--zfs-dark-success);
+}
+
+html.zfs-theme-dark .zfs-repl-state-failed {
+    color: var(--zfs-dark-danger-text);
+}
+
+html.zfs-theme-dark .zfs-repl-state-aborted {
+    color: var(--zfs-dark-warning);
+}
+
+html.zfs-theme-dark .zfs-repl-state-running {
+    color: var(--zfs-dark-brand);
+}
+
+html.zfs-theme-dark .zfs-repl-log {
+    background: var(--zfs-dark-surface-alt);
+    border-color: var(--zfs-dark-border);
+    color: var(--zfs-dark-text);
+}
+
+html.zfs-theme-dark .zfs-bk-intro {
+    color: var(--zfs-dark-text-subtle);
+}
+
+html.zfs-theme-dark .zfs-bk-note {
+    background: var(--zfs-dark-surface-alt);
+    border-left-color: var(--zfs-dark-brand);
+    color: var(--zfs-dark-text);
+}

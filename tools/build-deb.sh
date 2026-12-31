@@ -29,12 +29,14 @@ Version: $full
 Section: utils
 Priority: optional
 Architecture: all
-Depends: cockpit-bridge (>= 201)
+Depends: cockpit-bridge (>= 201), python3
+Recommends: openssh-client, zfs-zed, rsync, rclone
 Installed-Size: $installed_size
 Maintainer: EntexInteractive <noreply@github.com>
 Homepage: https://github.com/EntexInteractive/cockpit-zfs-manager
 Description: An interactive ZFS on Linux admin package for Cockpit
- Manage ZFS storage pools, file systems, snapshots and Samba shares from Cockpit.
+ Manage ZFS storage pools, file systems, snapshots, Samba shares,
+ replication tasks and email alerts from Cockpit.
 EOF
 chmod 0644 "$stage/DEBIAN/control"
 
