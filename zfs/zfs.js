@@ -74,7 +74,7 @@ let zfsmanager = {
         name: ""
     },
     version: "0.3.4.514",
-    vendorversion: "1.4.0",
+    vendorversion: "1.5.0",
     zfs: {
         storagepool: {
             boot: "",

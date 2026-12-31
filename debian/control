@@ -9,5 +9,5 @@ Homepage: https://github.com/45Drives/cockpit-zfs-manager
 Package: cockpit-zfs-manager
 Architecture: any
 Depends: ${shlibs:Depends}, ${misc:Depends},
-	 cockpit-bridge (>=201)
+	 cockpit-bridge (>=201), python3
 Description: An interactive ZFS on Linux admin package for Cockpit
